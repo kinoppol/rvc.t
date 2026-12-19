@@ -26,6 +26,15 @@ endif;
   <link rel="stylesheet" href="assets/css/sarabun.css">
   <style>
     table.sk-loading td.dt-empty, table.sk-loading td.dataTables_empty { display: none; }
+    /* เมนูด้านข้าง: จอใหญ่ = แถบด้านซ้ายพับเก็บได้, จอเล็ก = ลิ้นชักเลื่อนทับเนื้อหา */
+    #sidebarBackdrop { display: none; }
+    body.sidebar-collapsed #sidebar { display: none; }
+    @media (max-width: 767.98px) {
+      #sidebar { position: fixed; left: 0; top: 58px; z-index: 40; transform: translateX(-100%); transition: transform .2s ease; }
+      body.sidebar-open #sidebar { transform: none; box-shadow: 0 10px 25px rgba(0, 0, 0, .25); }
+      body.sidebar-collapsed #sidebar { display: block; }
+      body.sidebar-open #sidebarBackdrop { display: block; position: fixed; inset: 58px 0 0 0; z-index: 35; background: rgba(0, 0, 0, .35); }
+    }
   </style>
 </head>
 
@@ -35,7 +44,8 @@ endif;
     <header class="w-full sticky top-0 z-30 shadow">
       <nav class="flex text-white bg-gradient-to-r from-gray-700 to-cyan-700">
         <div class="flex items-center p-3">
-          <button id="btnHamburger" class="inline-block rounded bg-primary text-sm text-white h-8 w-8">
+          <button id="btnHamburger" type="button" aria-label="เปิด/ปิดเมนู" aria-controls="sidebar" aria-expanded="true"
+            class="inline-flex items-center justify-center rounded-md text-base text-white h-9 w-9 hover:bg-white/15 active:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors">
             <i class="fa-solid fa-bars"></i>
           </button>
         </div>
@@ -120,6 +130,7 @@ endif;
 
       </aside>
 
+      <div id="sidebarBackdrop"></div>
       <div id="content" class="w-full h-[calc(100vh-58px)] flex flex-col bg-gray-100 overflow-auto top-64">
         <div id="main" class="flex flex-col m-5"></div>
       </div>
@@ -153,21 +164,36 @@ endif;
     return $('#sizer').find('div:visible').data('size')
   }
 
-  let stateToggle = undefined
-  let vs = viewSize()
-  let sm_device = (vs === "none" || vs === "sm") ? true : false
-  // console.log(vs + ", " + sm_device)
-
-  if (sm_device) {
-    $('#sidebar').addClass('hidden')
+  // เมนูด้านข้าง
+  const mqMobile = window.matchMedia('(max-width: 767.98px)')
+  function isMobile() { return mqMobile.matches }
+  function sidebarShown() {
+    return isMobile() ? document.body.classList.contains('sidebar-open') : !document.body.classList.contains('sidebar-collapsed')
   }
+  function syncHamburger() {
+    const b = document.getElementById('btnHamburger')
+    if (b) b.setAttribute('aria-expanded', sidebarShown() ? 'true' : 'false')
+  }
+  function setSidebar(show) {
+    if (isMobile()) {
+      document.body.classList.toggle('sidebar-open', show)
+    } else {
+      document.body.classList.toggle('sidebar-collapsed', !show)
+      try { localStorage.setItem('sidebarCollapsed', show ? '0' : '1') } catch (e) {}
+    }
+    syncHamburger()
+    if (show) setTimeout(initMenuGroups, 0)
+  }
+  try { if (localStorage.getItem('sidebarCollapsed') === '1') document.body.classList.add('sidebar-collapsed') } catch (e) {}
+  mqMobile.addEventListener('change', function() { document.body.classList.remove('sidebar-open'); syncHamburger() })
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && isMobile() && sidebarShown()) setSidebar(false) })
 
 
   // กลุ่มเมนูด้านข้าง: คลิกหัวข้อเพื่อยุบ/กาง — ถ้าเมนูยาวเกินหน้าจอจะยุบไว้ตั้งแต่แรก
   let menuGroupsReady = false
   function initMenuGroups() {
     const sidebar = document.getElementById('sidebar')
-    if (menuGroupsReady || !sidebar || sidebar.offsetParent === null) return
+    if (menuGroupsReady || !sidebar || getComputedStyle(sidebar).display === 'none') return
     menuGroupsReady = true
     const groups = []
     sidebar.querySelectorAll('.text-red-900.mt-5').forEach(function(head) {
@@ -223,9 +249,7 @@ endif;
     $(".link").click(function(e) {
       e.preventDefault();
       let url = $(this).attr("href")
-      if (sm_device) {
-        $('#sidebar').addClass('hidden')
-      }
+      if (isMobile()) setSidebar(false)
       getPage(url)
     })
 
@@ -242,17 +266,8 @@ endif;
       }, 'json')
     })
 
-    $('#btnHamburger').on('click', function() {
-      stateToggle = $('#sidebar').hasClass('hidden')
-      if (stateToggle) setTimeout(initMenuGroups, 0)
-      if (sm_device) {
-        $('#sidebar').removeClass('hidden')
-      } else {
-        if (stateToggle)
-          $('#sidebar').removeClass('hidden')
-        else
-          $('#sidebar').addClass('hidden')
-      }
-    })
+    $('#btnHamburger').on('click', function() { setSidebar(!sidebarShown()) })
+    $('#sidebarBackdrop').on('click', function() { setSidebar(false) })
+    syncHamburger()
   })
 </script>
