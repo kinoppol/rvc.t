@@ -51,20 +51,37 @@ function requirements(): array
     $r = Env::run(["git", "--version"], 10, ROOT);
     $git = $r["code"] === 0 ? trim($r["out"]) : false;
   }
+  $v = PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;
+  // [ชื่อ, ผ่าน, คำอธิบาย, จำเป็น, แพ็กเกจ apt ที่ต้องติดตั้งถ้าไม่ผ่าน]
+  $ext = fn(string $name, bool $ok, string $why, bool $req, ?string $pkg) =>
+    ["ส่วนขยาย $name", $ok, $why, $req, $pkg !== null ? "php$v-$pkg" : null];
   return [
-    ["PHP " . MIN_PHP . " ขึ้นไป", version_compare(PHP_VERSION, MIN_PHP, ">="), "พบ PHP " . PHP_VERSION, true],
-    ["ส่วนขยาย mysqli", extension_loaded("mysqli"), "เชื่อมต่อ MariaDB", true],
-    ["ส่วนขยาย mbstring", extension_loaded("mbstring"), "จัดการข้อความภาษาไทย", true],
-    ["ส่วนขยาย iconv", extension_loaded("iconv"), "สร้างไฟล์ PDF (FPDF)", true],
-    ["ส่วนขยาย json", extension_loaded("json"), "", true],
-    ["ส่วนขยาย session", extension_loaded("session"), "", true],
-    ["ส่วนขยาย filter", extension_loaded("filter"), "", true],
-    ["เขียนไฟล์ config.php ได้", $configOk, "โฟลเดอร์ระบบต้องเขียนได้เพื่อสร้าง config.php และ install.lock", true],
-    ["เขียนโฟลเดอร์ logs/ ได้", $writable(ROOT . "/logs"), "เก็บบันทึกการจำกัดการเข้าสู่ระบบ", true],
-    ["เขียนโฟลเดอร์ public/files/ ได้", $writable(ROOT . "/public/files"), "เก็บไฟล์แนบที่อัปโหลด", true],
-    ["proc_open และ git", (bool)$git, $git ?: "ไม่จำเป็นสำหรับการใช้งาน แต่ต้องมีเพื่อใช้ปุ่มอัปเดตระบบ", false],
-    ["OPcache", function_exists("opcache_reset"), "แนะนำเพื่อความเร็ว", false],
+    ["PHP " . MIN_PHP . " ขึ้นไป", version_compare(PHP_VERSION, MIN_PHP, ">="), "พบ PHP " . PHP_VERSION, true, null],
+    $ext("mysqli", extension_loaded("mysqli"), "เชื่อมต่อ MariaDB", true, "mysql"),
+    $ext("mbstring", extension_loaded("mbstring"), "จัดการข้อความภาษาไทย", true, "mbstring"),
+    $ext("iconv", extension_loaded("iconv"), "แปลงภาษาไทยในไฟล์ PDF (FPDF)", true, "common"),
+    $ext("json", extension_loaded("json"), "รับ-ส่งข้อมูลระหว่างหน้าเว็บกับเซิร์ฟเวอร์", true, "common"),
+    $ext("session", extension_loaded("session"), "การเข้าสู่ระบบ", true, "common"),
+    $ext("filter", extension_loaded("filter"), "ตรวจรูปแบบข้อมูล เช่น URL", true, "common"),
+    $ext("zip", class_exists("ZipArchive"), "นำเข้า/ส่งออกไฟล์สำรอง .zip", true, "zip"),
+    $ext("zlib", extension_loaded("zlib"), "ไฟล์สำรอง .sql.gz และบีบอัด PDF", true, "common"),
+    $ext("curl", extension_loaded("curl"), "ตรวจว่าเชื่อมต่อระบบ RMS ได้หรือไม่", false, "curl"),
+    $ext("gd", extension_loaded("gd"), "ใส่รูป GIF ในไฟล์ PDF", false, "gd"),
+    $ext("posix", function_exists("posix_geteuid"), "ตรวจเจ้าของไฟล์ก่อนอัปเดตระบบ", false, "common"),
+    ["OPcache", function_exists("opcache_reset"), "แนะนำเพื่อความเร็ว", false, "php$v-opcache"],
+    ["proc_open และ git", (bool)$git, $git ?: "ต้องมีเพื่อใช้ปุ่มอัปเดตระบบ (ติดตั้ง git และเปิดใช้ proc_open)", false, (bool)$git ? null : "git"],
+    ["เขียนไฟล์ config.php ได้", $configOk, "โฟลเดอร์ระบบต้องเขียนได้เพื่อสร้าง config.php และ install.lock", true, null],
+    ["เขียนโฟลเดอร์ logs/ ได้", $writable(ROOT . "/logs"), "เก็บบันทึกการจำกัดการเข้าสู่ระบบและไฟล์สำรอง", true, null],
+    ["เขียนโฟลเดอร์ public/files/ ได้", $writable(ROOT . "/public/files"), "เก็บไฟล์แนบที่อัปโหลด", true, null],
+    ["ขนาดไฟล์อัปโหลดสูงสุด", Backup::maxUpload() >= 32 * 1024 * 1024, "รับได้ " . Backup::humanSize(Backup::maxUpload())
+      . " (upload_max_filesize / post_max_size) — ไฟล์สำรองที่ใหญ่กว่านี้ให้วางไว้ที่ logs/import/ แทนการอัปโหลด", false, null],
   ];
+}
+
+function requirements_ok(): bool
+{
+  foreach (requirements() as $r) if ($r[3] && !$r[1]) return false;
+  return true;
 }
 
 function db_connect(array $c, bool $withDb): mysqli
@@ -112,6 +129,12 @@ function steps_bar(string $current): void
     echo '<span class="rounded-full px-3 py-1 ' . $cls . '">' . ($i + 1) . '. ' . e($steps[$k]) . '</span>';
   }
   echo '</div>';
+}
+
+// ขั้นถัดไปเข้าได้เมื่อผ่านรายการที่จำเป็นครบเท่านั้น
+if (in_array($step, ["database", "admin"], true) && !requirements_ok()) {
+  header("Location: install.php?step=check");
+  exit;
 }
 
 // ---------------------------------------------------------------- POST handlers
@@ -282,11 +305,24 @@ if ($step === "check") {
   card_open("fa-list-check", "ตรวจความพร้อมของเซิร์ฟเวอร์");
   if ($installed) echo '<p class="text-xs text-amber-700 mb-3"><i class="fa-solid fa-circle-info mr-1"></i>ระบบติดตั้งแล้ว การติดตั้งซ้ำจะเขียน config.php ใหม่ เลือกได้ว่าจะคงข้อมูลเดิมหรือล้างฐานข้อมูล</p>';
   echo '<table class="w-full text-xs text-slate-600"><tbody>';
-  foreach ($reqs as [$label, $ok, $note, $required]) {
+  $missReq = $missOpt = [];
+  foreach ($reqs as [$label, $ok, $note, $required, $pkg]) {
     $icon = $ok ? '<i class="fa-solid fa-circle-check text-emerald-600"></i>' : ($required ? '<i class="fa-solid fa-circle-xmark text-red-600"></i>' : '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i>');
-    echo '<tr class="border-b border-gray-100"><td class="py-2 w-6">' . $icon . '</td><td>' . e($label) . ($required ? "" : ' <span class="text-gray-400">(ไม่บังคับ)</span>') . '</td><td class="text-gray-500">' . e($note) . '</td></tr>';
+    $hint = (!$ok && $pkg) ? '<div class="text-[11px] mt-0.5"><code class="bg-gray-100 px-1 rounded">' . e($pkg) . '</code></div>' : "";
+    if (!$ok && $pkg) { if ($required) $missReq[$pkg] = $pkg; else $missOpt[$pkg] = $pkg; }
+    echo '<tr class="border-b border-gray-100"><td class="py-2 w-6">' . $icon . '</td><td>' . e($label) . ($required ? "" : ' <span class="text-gray-400">(ไม่บังคับ)</span>') . '</td><td class="text-gray-500">' . e($note) . $hint . '</td></tr>';
   }
   echo '</tbody></table>';
+  $aptBox = function (array $pkgs, string $title, string $cls) {
+    if (!$pkgs) return;
+    echo '<div class="mt-3 text-xs ' . $cls . '"><p class="mb-1">' . e($title) . '</p>'
+      . '<pre class="bg-gray-800 text-gray-100 rounded p-2 overflow-x-auto select-all">sudo apt update' . "\n"
+      . 'sudo apt install ' . e(implode(" ", $pkgs)) . "\n"
+      . 'sudo systemctl reload apache2</pre>'
+      . '<p class="text-gray-400 mt-1">ถ้าใช้ PHP-FPM ให้รีสตาร์ต php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '-fpm ด้วย — ถ้าติดตั้งแพ็กเกจแล้วยังไม่ผ่าน ให้เปิดใช้ด้วย phpenmod ชื่อส่วนขยาย</p></div>';
+  };
+  $aptBox($missReq, "ติดตั้งส่วนที่จำเป็นด้วยคำสั่ง (Debian/Ubuntu):", "text-red-700");
+  $aptBox($missOpt, "ส่วนที่ไม่บังคับ แต่แนะนำให้ติดตั้ง:", "text-amber-700");
   if (!$allOk) echo '<p class="text-xs text-red-700 mt-3">แก้ไขรายการที่ไม่ผ่านแล้วกดตรวจอีกครั้ง (สิทธิ์โฟลเดอร์บน Linux: <code>chown -R www-data:www-data ' . e(ROOT) . '</code>)</p>';
   echo '<div class="mt-4 flex gap-2"><a href="install.php?step=check" class="' . BTN_GRAY . '"><i class="fa-solid fa-rotate"></i> ตรวจอีกครั้ง</a>';
   if ($allOk) echo '<a href="install.php?step=database" class="' . BTN_PRIMARY . '">ถัดไป <i class="fa-solid fa-angle-right"></i></a>';
