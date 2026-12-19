@@ -1097,23 +1097,9 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
     $u = new SelfUpdate();
     $why = $u->unavailable();
     page("ภาพรวม", "home", function () use ($pending, $why) {
-      $cfg = Database::config() ?? [];
+      require_once __DIR__ . "/dashboard.php";
       card_open("fa-gauge", "ภาพรวมระบบ");
-      ?>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <a href="?p=migrations" class="block border rounded-lg p-4 hover:border-cyan-600">
-          <i class="fa-solid fa-database text-cyan-700 mr-1"></i> Migrations
-          <div class="mt-2 text-lg <?= $pending ? "text-amber-700" : "text-emerald-700" ?>"><?= $pending ? "ค้าง $pending รายการ" : "เป็นปัจจุบัน" ?></div></a>
-        <a href="?p=update" class="block border rounded-lg p-4 hover:border-cyan-600">
-          <i class="fa-solid fa-cloud-arrow-down text-cyan-700 mr-1"></i> อัปเดตระบบ
-          <div class="mt-2 <?= $why ? "text-gray-500" : "text-emerald-700 text-lg" ?>"><?= $why ? e($why) : "พร้อมใช้งาน" ?></div></a>
-        <div class="border rounded-lg p-4">
-          <i class="fa-solid fa-server text-cyan-700 mr-1"></i> สภาพแวดล้อม
-          <div class="mt-2 text-gray-600">PHP <?= e(PHP_VERSION) ?> · <?= e(Database::connect()->server_info) ?></div>
-          <div class="text-gray-600">ฐานข้อมูล: <?= e($cfg["db"]["name"] ?? "") ?> · RMS: <?= !empty($cfg["rms"]["host"]) ? "ตั้งค่าแล้ว" : '<span class="text-amber-700">ยังไม่ตั้งค่า</span>' ?></div>
-        </div>
-      </div>
-      <?php
+      dashboard_render($pending, $why);
       card_close();
     });
 }
