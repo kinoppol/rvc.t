@@ -1,20 +1,22 @@
 <?php session_start() ?>
 
-<div class="grid grid-cols-1 md:grid-cols-4 gap-4 w-full">
+<div class="grid grid-cols-1 xl:grid-cols-4 gap-4 w-full">
 
-  <div class="col-span-4 md:col-span-3 bg-white rounded-lg shadow-lg p-4 mt-4">
+  <div class="xl:col-span-3 bg-white rounded-lg shadow-lg p-4 mt-4">
     <i class="fas fa-download rounded-full text-blue-400"></i>
     <span class="mt-4 text-xs md:text-sm text-blue-600">เอกสารเผยแพร่<span id="doctype"></span></span>
 
     <table id="iTable" class="stripe row-border mx-auto max-w-full text-slate-500 mb-3 text-xs"></table>
   </div>
 
-  <div class="col-span-4 md:col-span-1">
-    <div class="bg-white rounded-lg shadow-lg p-3 mt-4 h-fit">
-      <i class="fas fa-user-tie rounded-full text-red-600"></i>
-      <span class="mt-4 text-xs md:text-sm text-blue-600">รักษาการในตำแหน่ง</span>
-        <div id="acting"></div>
-      <div class="text-center my-3 text-xs">-- <a class="url-link cursor-pointer text-blue-600 hover:text-red-800">ทั้งหมด</a> --</div>
+  <div class="xl:col-span-1">
+    <div class="bg-white rounded-lg shadow-lg p-4 mt-4 h-fit">
+      <div class="flex items-center gap-2 pb-2 border-b border-gray-100">
+        <i class="fas fa-user-tie text-red-600"></i>
+        <span class="text-xs md:text-sm text-blue-600">รักษาการในตำแหน่ง</span>
+      </div>
+      <ul id="acting" class="text-xs"></ul>
+      <div class="text-center mt-3 text-xs"><a class="url-link cursor-pointer text-blue-600 hover:text-red-800">ดูทั้งหมด <i class="fa-solid fa-angle-right text-[10px]"></i></a></div>
     </div>
   </div>
 
@@ -126,40 +128,23 @@
     $.getJSON(`controllers/acting_controller.php?flag=get_limit`, {id: null, people_dep_id: null}, await
     function(res) {
       if (res.success) {
+        const roles = {1: 'รก.ผู้อำนวยการ', 2: 'รก.รองฯ ฝว.', 3: 'รก.รองฯ ฝผ.', 4: 'รก.รองฯ ฝบ.', 5: 'รก.รองฯ ฝพ.'}
+        const short = (d) => new Date(String(d).slice(0, 10) + 'T00:00:00').toLocaleDateString('th-TH', {dateStyle: 'short'})
         let at = ``
         res["data"].forEach(acting => {
-          let sdate = new Date(acting.startdate).toLocaleString('th-TH', {dateStyle: 'short'})
-          let edate = new Date(acting.enddate).toLocaleString('th-TH', {dateStyle: 'short'})
-          let pd_name = ``
-          switch(acting.people_dep_id) {
-            case 1:
-              pd_name = `รก.ผู้อำนวยการ`
-              break;
-            case 2:
-              pd_name = `รก.รองฯ ฝว.`
-              break;
-            case 3:
-              pd_name = `รก.รองฯ ฝผ.`
-              break;
-            case 4:
-              pd_name = `รก.รองฯ ฝบ.`
-              break;
-            case 5:
-              pd_name = `รก.รองฯ ฝพ.`
-              break;
-          } 
-          at+=`
-          <div class="grid grid-col-1 text-xs">
-            <div class="flex flex-row mt-4 w-full">
-              <div class="w-auto">${acting.people_name} ${acting.people_surname}</div>
-              <div class="w-auto mx-auto text-end text-red-600">${pd_name}</div>
+          const name = [acting.people_name, acting.people_surname].filter(Boolean).join(' ')
+          const role = roles[acting.people_dep_id] || (acting.people_dep_name ? 'รก.' + acting.people_dep_name : 'รักษาการ')
+          const range = acting.startdate === acting.enddate ? short(acting.startdate) : `${short(acting.startdate)} – ${short(acting.enddate)}`
+          at += `
+          <li class="py-2.5 border-b border-gray-100 last:border-0">
+            <div class="leading-snug ${name ? 'text-gray-800' : 'text-gray-400 italic'}">${name ? escHtml(name) : 'ไม่พบข้อมูลบุคลากร'}</div>
+            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span class="rounded bg-red-50 px-1.5 py-0.5 text-[11px] leading-tight text-red-700">${escHtml(role)}</span>
+              <span class="text-gray-400 whitespace-nowrap"><i class="fa-solid fa-calendar-days mr-1 text-gray-300"></i>${range}</span>
             </div>
-            <div class="col-span-1 text-center text-slate-400">
-              [${sdate} ถึง ${edate}]
-            </div>
-          </div>
-          `
-        });
+          </li>`
+        })
+        if (!at) at = `<li class="py-3 text-center text-gray-400">ไม่มีข้อมูล</li>`
         $("#acting").html(at)
       }
     }) //$.getJSON
