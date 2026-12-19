@@ -20,7 +20,7 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/x-icon" href="<?= e($base) ?>images/t.png">
   <title><?= e($title) ?> - teacher@RVC</title>
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="<?= e($base) ?>assets/css/output.css?v=<?= @filemtime(__DIR__ . "/../assets/css/output.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/fontawesome.min.css">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/solid.min.css">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/sarabun.css">
@@ -77,6 +77,7 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
         <aside id="sidebar" class="min-h-[calc(100vh-58px)] w-72 shrink-0 bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs hidden md:block">
           <?= $sidebar ?>
         </aside>
+      <script src="<?= e($base) ?>assets/js/menu-groups.js?v=<?= @filemtime(__DIR__ . "/../assets/js/menu-groups.js") ?>"></script>
       <?php endif ?>
       <div class="w-full min-h-[calc(100vh-58px)] flex flex-col bg-gray-100">
         <div class="flex flex-col m-5">
@@ -89,7 +90,6 @@ function layout_foot(string $base): void
     </div>
   </main>
   <script src="<?= e($base) ?>system/busy.js"></script>
-  <script src="<?= e($base) ?>assets/js/menu-groups.js?v=<?= @filemtime(__DIR__ . "/../assets/js/menu-groups.js") ?>"></script>
   <?php if (!empty($GLOBALS["__layout_app"])): ?>
   <?php foreach (["jquery-3.7.1", "jquery-confirm", "jquery-ui.min", "dataTables", "moment.min", "dataTables.dateTime.min", "select2.min"] as $js): ?>
   <script src="<?= e($base) ?>assets/js/<?= $js ?>.js"></script>

@@ -15,8 +15,7 @@ endif;
   <link rel="icon" type="image/x-icon" href="images/t.png">
   <meta name="csrf-token" content="<?php echo htmlspecialchars(Security::csrfToken()) ?>">
   <title>teacher@RVC</title>
-  <!-- <link rel="stylesheet" href="assets/css/output.css"> -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/css/output.css?v=<?php echo filemtime(__DIR__ . "/assets/css/output.css") ?>">
   <link rel="stylesheet" href="assets/css/fontawesome.min.css">
   <link rel="stylesheet" href="assets/css/solid.min.css">
   <link rel="stylesheet" href="assets/css/jquery-confirm.css">
@@ -130,6 +129,7 @@ endif;
         <?php endif ?>
 
       </aside>
+      <script src="assets/js/menu-groups.js?v=<?php echo filemtime(__DIR__ . "/assets/js/menu-groups.js") ?>"></script>
 
       <div id="sidebarBackdrop"></div>
       <div id="content" class="w-full h-[calc(100vh-58px)] flex flex-col bg-gray-100 overflow-auto top-64">
@@ -156,7 +156,6 @@ endif;
   <script src="assets/js/dataTables.dateTime.min.js"></script>
   <script src="assets/js/select2.min.js"></script>
   <script src="assets/js/script.js?v=<?php echo filemtime(__DIR__ . "/assets/js/script.js") ?>"></script>
-  <script src="assets/js/menu-groups.js?v=<?php echo filemtime(__DIR__ . "/assets/js/menu-groups.js") ?>"></script>
 </body>
 
 </html>

@@ -1,21 +1,15 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+ * Tailwind CSS ของทั้งระบบ — สร้างเป็น assets/css/output.css (ไม่ใช้ CDN ที่สร้าง CSS ในเบราว์เซอร์ทุกครั้ง ทำให้หน้ากระพริบ)
+ * แก้คลาสในไฟล์ .php/.js แล้วต้องสร้างใหม่: npm run tw:build
+ */
+@import "tailwindcss" source(none);
 
-/* .btn {
-	@apply font-bold py-2 px-4 rounded !important;
-} */
-
-@layer components {
-	.table thead {
-		@apply font-bold text-white bg-gray-400;
-	}
-
-	.table th {
-		@apply font-medium text-white px-6 py-4 text-left border-b;
-	}
-
-	.table td {
-		@apply px-6 py-4 whitespace-nowrap font-medium text-gray-900 border-b;
-	}
-}
+@source "../*.php";
+@source "../pages";
+@source "../system";
+@source "../auth";
+@source "../controllers";
+@source "../models";
+@source "../assets/js/script.js";
+@source "../assets/js/menu-groups.js";
+@source "../*.html";

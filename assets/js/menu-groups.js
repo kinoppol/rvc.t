@@ -82,6 +82,7 @@
   }
 
   window.MenuGroups = { init: init, markActive: markActive }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
-  else init()
+  // โหลดไฟล์นี้ต่อจาก </aside>: ยุบ/กางกลุ่มทันทีก่อนเบราว์เซอร์วาดหน้า จะได้ไม่กระพริบ
+  if (document.getElementById('sidebar')) init()
+  else document.addEventListener('DOMContentLoaded', init)
 })()
