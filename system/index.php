@@ -80,7 +80,7 @@ function sidebar(string $active): string
     [$cls, $href] = [html_entity_decode($m[1]), html_entity_decode($m[2])];
     if (str_starts_with($href, "system/")) {
       $href = substr($href, 7);
-      if ($href === "?p=" . $active) $cls = str_replace("hover:text-red-900", "text-red-900 font-bold", $cls);
+      if ($href === "?p=" . $active) $cls = str_replace("hover:text-red-900", "menu-active text-red-900 font-bold", $cls);
     } elseif (str_starts_with($href, "pages/")) {
       $href = "../?page=" . rawurlencode($href);
     } elseif (!preg_match('~^([a-z]+:|/|#|\.\./)~i', $href)) {

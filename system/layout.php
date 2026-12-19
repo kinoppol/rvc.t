@@ -74,7 +74,7 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
     </header>
     <div class="flex">
       <?php if ($sidebar !== ""): ?>
-        <aside class="min-h-[calc(100vh-58px)] w-72 shrink-0 bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs hidden md:block">
+        <aside id="sidebar" class="min-h-[calc(100vh-58px)] w-72 shrink-0 bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs hidden md:block">
           <?= $sidebar ?>
         </aside>
       <?php endif ?>
@@ -89,6 +89,7 @@ function layout_foot(string $base): void
     </div>
   </main>
   <script src="<?= e($base) ?>system/busy.js"></script>
+  <script src="<?= e($base) ?>assets/js/menu-groups.js?v=<?= @filemtime(__DIR__ . "/../assets/js/menu-groups.js") ?>"></script>
   <?php if (!empty($GLOBALS["__layout_app"])): ?>
   <?php foreach (["jquery-3.7.1", "jquery-confirm", "jquery-ui.min", "dataTables", "moment.min", "dataTables.dateTime.min", "select2.min"] as $js): ?>
   <script src="<?= e($base) ?>assets/js/<?= $js ?>.js"></script>

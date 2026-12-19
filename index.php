@@ -156,6 +156,7 @@ endif;
   <script src="assets/js/dataTables.dateTime.min.js"></script>
   <script src="assets/js/select2.min.js"></script>
   <script src="assets/js/script.js?v=<?php echo filemtime(__DIR__ . "/assets/js/script.js") ?>"></script>
+  <script src="assets/js/menu-groups.js?v=<?php echo filemtime(__DIR__ . "/assets/js/menu-groups.js") ?>"></script>
 </body>
 
 </html>
@@ -183,62 +184,12 @@ endif;
       try { localStorage.setItem('sidebarCollapsed', show ? '0' : '1') } catch (e) {}
     }
     syncHamburger()
-    if (show) setTimeout(initMenuGroups, 0)
+    if (show) setTimeout(MenuGroups.init, 0)
   }
   try { if (localStorage.getItem('sidebarCollapsed') === '1') document.body.classList.add('sidebar-collapsed') } catch (e) {}
   mqMobile.addEventListener('change', function() { document.body.classList.remove('sidebar-open'); syncHamburger() })
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && isMobile() && sidebarShown()) setSidebar(false) })
 
-
-  // กลุ่มเมนูด้านข้าง: คลิกหัวข้อเพื่อยุบ/กาง — ถ้าเมนูยาวเกินหน้าจอจะยุบไว้ตั้งแต่แรก
-  let menuGroupsReady = false
-  function initMenuGroups() {
-    const sidebar = document.getElementById('sidebar')
-    if (menuGroupsReady || !sidebar || getComputedStyle(sidebar).display === 'none') return
-    menuGroupsReady = true
-    const groups = []
-    sidebar.querySelectorAll('.text-red-900.mt-5').forEach(function(head) {
-      const body = head.nextElementSibling
-      if (!body || !body.classList.contains('bg-gray-100')) return
-      // หัวข้อว่าง (ระบบที่ไม่มีชื่อ) ให้รวมเข้ากับกลุ่มก่อนหน้า
-      if (head.textContent.trim() === '' && groups.length) {
-        head.style.display = 'none'
-        body.classList.add('mt-3')
-        groups[groups.length - 1].body.push(body)
-        return
-      }
-      head.classList.add('menu-group-head', 'cursor-pointer', 'select-none', 'flex', 'items-center', 'justify-between', 'pr-2')
-      head.setAttribute('role', 'button')
-      head.setAttribute('tabindex', '0')
-      const label = document.createElement('span')
-      while (head.firstChild) label.appendChild(head.firstChild)
-      head.appendChild(label)
-      head.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform"></i>')
-      groups.push({ head: head, body: [body] })
-    })
-    if (!groups.length) return
-
-    function setOpen(g, open, animate) {
-      g.head.setAttribute('aria-expanded', open ? 'true' : 'false')
-      g.head.querySelector('.fa-chevron-down').style.transform = open ? '' : 'rotate(-90deg)'
-      if (animate) $(g.body).stop(true, true)[open ? 'slideDown' : 'slideUp'](150)
-      else $(g.body).toggle(open)
-    }
-    groups.forEach(function(g) {
-      setOpen(g, true, false)
-      const toggle = function() { setOpen(g, g.head.getAttribute('aria-expanded') !== 'true', true) }
-      g.head.addEventListener('click', toggle)
-      g.head.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() }
-      })
-    })
-
-    // ความสูงของเมนูทั้งหมดเทียบกับพื้นที่ที่มองเห็นได้
-    const top = sidebar.getBoundingClientRect().top + window.scrollY
-    const last = Math.max.apply(null, Array.from(sidebar.children).map(function(c) { return c.getBoundingClientRect().bottom })) + window.scrollY
-    const available = window.innerHeight - Math.max(top - window.scrollY, 0)
-    if (last - top + 16 > available) groups.forEach(function(g) { setOpen(g, false, false) })
-  }
 
   $().ready(function() {
     <?php if (isset($_SESSION["logged_in"]) && !empty($_SESSION["sess_assessor_type"])): ?>
@@ -256,10 +207,14 @@ endif;
       e.preventDefault();
       let url = $(this).attr("href")
       if (isMobile()) setSidebar(false)
+      MenuGroups.markActive(this)
       getPage(url)
     })
 
-    initMenuGroups()
+    MenuGroups.init()
+    <?php if (!empty($startPage) && $startPage !== "pages/home.php"): ?>
+      MenuGroups.markActive(Array.from(document.querySelectorAll('#sidebar a.link')).find(a => a.getAttribute('href') === <?php echo json_encode($startPage) ?>) || null)
+    <?php endif ?>
 
     let title = "Teacher@RVC"
     $("#title").text(title)
