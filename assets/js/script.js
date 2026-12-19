@@ -224,3 +224,47 @@ $(document).on('click', '.late-detail', function (e) {
   const tbl = $(this).closest('table').DataTable()
   showLateDetail(tbl.row($tr.hasClass('child') ? $tr.prev() : $tr).data())
 })
+
+// ---------- ส่วนหัวของหน้า: รูปแบบเดียวกันทุกหน้า ----------
+// หน้าเดิมแต่ละหน้าเขียนหัวต่างกัน (h2 กลางหน้า + ปุ่ม/ตัวกรองแยกบรรทัด + เส้นคั่น) — จัดใหม่ตอนใส่เนื้อหาลง #main
+// (ทำก่อนหน้าแสดง จึงไม่กระพริบ): ชื่อหน้าชิดซ้ายพร้อมไอคอนเมนู ปุ่ม/ตัวกรองอยู่ขวาบรรทัดเดียวกัน
+function normalizePageHeads(root) {
+  root.querySelectorAll('h2.text-center:not([data-head])').forEach(function (h2) {
+    if (h2.closest('#pageHold, .jconfirm, form')) return
+    h2.setAttribute('data-head', '1')
+    const head = document.createElement('div')
+    head.className = 'page-head'
+    const titleBox = document.createElement('div')
+    titleBox.className = 'page-head-title'
+    h2.parentNode.insertBefore(head, h2)
+    head.appendChild(titleBox)
+
+    const icon = document.querySelector('#sidebar .menu-active i')
+    if (icon) titleBox.appendChild(Object.assign(icon.cloneNode(true), { className: icon.className.replace(/\bmr-\S+/g, '') + ' page-head-icon' }))
+    h2.className = 'page-title'
+    titleBox.appendChild(h2)
+
+    let next = head.nextElementSibling
+    const take = function () { const el = next; next = el.nextElementSibling; return el }
+    // ข้อความรอง (เช่น ประจำภาคเรียน) ต่อท้ายชื่อหน้า
+    if (next && next.tagName === 'H3' && next.classList.contains('text-center')) {
+      const sub = take(); sub.className = 'page-subtitle'; titleBox.appendChild(sub)
+    }
+    // เส้นคั่นตกแต่ง — หัวหน้ามีเส้นใต้แล้ว
+    if (next && next.tagName === 'HR') take().remove()
+    // ปุ่มเพิ่ม/ตัวกรองที่อยู่บรรทัดถัดมา (ไม่มีตารางหรือฟอร์มอยู่ข้างใน)
+    if (next && next.tagName === 'DIV' && next.classList.contains('text-right') && !next.id &&
+        !next.querySelector('table, form, .hidden') && next.querySelectorAll('button, input, select, a').length > 0) {
+      const act = take()
+      act.className = 'page-head-actions'
+      act.querySelectorAll('.m-4').forEach(function (el) { el.classList.remove('m-4') })
+      head.appendChild(act)
+    }
+  })
+}
+;(function () {
+  const main = document.getElementById('main')
+  if (!main || !window.MutationObserver) return
+  normalizePageHeads(main)
+  new MutationObserver(function () { normalizePageHeads(main) }).observe(main, { childList: true, subtree: true })
+})()
