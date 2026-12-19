@@ -12,18 +12,22 @@
 
     case "getAdmin":
       $edu = new Edu();
-      $result = $edu->getAdmin();
-      echo Util::queryToJSON($result);
+      $rows = [];
+      foreach ($edu->getAdmin()->fetch_all(MYSQLI_ASSOC) as $r) {
+        [$r["range_start"], $r["range_end"], $r["range_estimated"]] = Edu::range($r["edu"], $r["startdate"] ?? null, $r["enddate"] ?? null);
+        $rows[] = $r;
+      }
+      echo json_encode(["success" => count($rows) > 0, "data" => $rows, "has_dates" => $edu->hasDates()]);
     break;
 
     case "save": 
       $edu = new Edu();
       $budget_id = $_SESSION["sess_budget_id"];
       $_edu = $_POST["edu"];
-      if (isset($_POST["id"]))
-        echo $edu->save($_POST["id"], $_edu, $budget_id);
-      else
-        echo $edu->save(null, $_edu, $budget_id);
+      $date = fn($k) => (isset($_POST[$k]) && preg_match('~^\d{4}-\d{2}-\d{2}$~', $_POST[$k])) ? $_POST[$k] : null;
+      [$sd, $ed] = [$date("startdate"), $date("enddate")];
+      if ($sd && $ed && $sd > $ed) { echo json_encode(["success" => false, "message" => "วันเริ่มต้องไม่หลังวันสิ้นสุด"]); break; }
+      echo $edu->save(isset($_POST["id"]) ? $_POST["id"] : null, $_edu, $budget_id, $sd, $ed);
     break;
 
     case "chStatus":

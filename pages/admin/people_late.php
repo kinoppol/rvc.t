@@ -4,9 +4,7 @@
   <div class="flex flex-col space-y-8 justify-center items-center">
     <div class="w-full rounded-md shadow-md px-4 py-8 bg-white">
       <h2 class="text-center text-slate-800">ข้อมูลการขาดลา บุคลากรในแผนก</h2>   
-      <div class="my-3 text-right">
-        <label for="min" class="mr-2">ค้นข้อมูลตั้งแต่</label><input type="date" id="min" data-no-default class="border p-2 m-4 rounded-md">
-      </div>
+      <?php echo Edu::rangeFilterHtml() ?>
       <table id="iTable" class="stripe row-border mx-auto max-w-full text-slate-500 mb-3 text-xs"></table>
     </div>
   </div>
@@ -15,7 +13,6 @@
 <script src="./assets/js/dataTables.js"></script>
 <script>
   $().ready(async function() {
-    let min = null
     let datas = null // data from DB
     let people_dep_id = <?php echo (int)($_GET["people_dep_id"] ?? 0) ?>;
 
@@ -114,25 +111,6 @@
       }
     })
 
-    DataTable.ext.search.push(function (settings, data, dataIndex) {
-      let date = new Date(data[0]).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      })
-      return ( (min === null) || (Date.parse(min) <= Date.parse(date)) ) ? true : false
-    })
-
-    $('#min').on('change', function() {
-      countDate = 0
-      if($('#min').val() !== null) {
-        min = new Date($('#min').val()).toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit'
-        })
-      }
-      tbl.draw()
-    })
+    bindDateRange(tbl)
   })
 </script>

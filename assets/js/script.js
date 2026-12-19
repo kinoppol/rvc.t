@@ -279,7 +279,35 @@ function normalizePageHeads(root) {
 ;(function () {
   const main = document.getElementById('main')
   if (!main || !window.MutationObserver) return
-  const run = function () { normalizePageHeads(main); defaultDates(main) }
+  // select2 ใส่ title = ข้อความที่เลือก ทำให้ชี้เมาส์แล้วมี tooltip ซ้อนทับป้ายชื่อช่อง — เอาออก (ข้อความก็แสดงในช่องอยู่แล้ว)
+  const dropTitles = function () { main.querySelectorAll('.select2-selection__rendered[title], .select2-selection__choice[title]').forEach(function (el) { el.removeAttribute('title') }) }
+  const run = function () { normalizePageHeads(main); defaultDates(main); dropTitles() }
   run()
-  new MutationObserver(run).observe(main, { childList: true, subtree: true })
+  new MutationObserver(run).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] })
 })()
+
+// ---------- ตัวกรองช่วงวันที่ของตาราง (Edu::rangeFilterHtml) ----------
+// แสดงรายการที่ช่วง startdate–enddate คาบเกี่ยวกับช่วงที่เลือก · ช่องว่าง = ไม่จำกัด · ปุ่ม "ทั้งหมด" ล้างทั้งสองช่อง
+// ลงทะเบียนตัวกรองของ DataTables ครั้งเดียว (เดิมแต่ละหน้า push ใหม่ทุกครั้งที่เปิด ตัวกรองเก่าค้างอยู่)
+const dateRanges = new WeakMap()
+function bindDateRange(tbl, fromSel, toSel) {
+  fromSel = fromSel || '#min'; toSel = toSel || '#max'
+  if (!window.__dateRangeHooked) {
+    window.__dateRangeHooked = true
+    DataTable.ext.search.push(function (settings, data, i, row) {
+      const get = dateRanges.get(settings.nTable)
+      if (!get || !row) return true
+      const r = get()
+      const s = String(row.startdate || '').slice(0, 10), e = String(row.enddate || row.startdate || '').slice(0, 10)
+      if (r.from && e && e < r.from) return false
+      if (r.to && s && s > r.to) return false
+      return true
+    })
+  }
+  dateRanges.set(tbl.table().node(), function () { return { from: $(fromSel).val() || '', to: $(toSel).val() || '' } })
+  $(fromSel + ',' + toSel).on('change', function () { tbl.draw() })
+  $(fromSel).closest('.date-range, .page-head-actions').find('.date-range-all').on('click', function () {
+    $(fromSel).val(''); $(toSel).val(''); tbl.draw()
+  })
+  tbl.draw()
+}

@@ -30,6 +30,15 @@
                 class="w-full bg-transparent text-gray-600 rounded-md border border-gray-300 px-3 py-2 mb-4 text-sm placeholder-gray-600 invalid:border-red-500"
                 placeholder="ภาคปีการศึกษา เช่น 1/2566" type="text" id="edu" />
             </div>
+            <div class="grid grid-cols-2 gap-3 mb-1 text-sm">
+              <label class="block">วันเปิดภาคเรียน
+                <input type="date" id="startdate" data-no-default class="w-full mt-1 rounded-md border border-gray-300 px-3 py-2 text-sm">
+              </label>
+              <label class="block">วันสิ้นสุดภาคเรียน
+                <input type="date" id="enddate" data-no-default class="w-full mt-1 rounded-md border border-gray-300 px-3 py-2 text-sm">
+              </label>
+            </div>
+            <p class="text-xs text-gray-400 mb-4">ใช้เป็นช่วงวันที่เริ่มต้นของตัวกรอง (เช่น หน้าวันขาดลา) · เว้นว่างได้ ระบบจะประมาณจากภาคเรียน</p>
             <div id="message" class="hidden text-center text-red-500 text-sm mb-3"></div>
             <div>
               <button id="btnSave" type="button" class="h-9 px-3 bg-blue-600 hover:bg-blue-700 rounded-md text-white">
@@ -75,6 +84,14 @@ $().ready(async () => {
             data: 'edu',
             title: 'ภาคปีการศึกษา',
             width: '30%'
+          },
+          {
+            title: 'ช่วงวันที่',
+            render: function(data, type, row) {
+              if (!row.range_start) return '-'
+              const txt = `${thaiDate(row.range_start, 'medium')} – ${thaiDate(row.range_end, 'medium')}`
+              return row.range_estimated ? `<span class="text-gray-400" title="ยังไม่ได้กำหนด ระบบประมาณจากภาคเรียน">${txt} (ประมาณ)</span>` : txt
+            }
           },
           {
             data: 'budget',
@@ -153,6 +170,8 @@ $().ready(async () => {
           controlForm(true)
           $("#id").val(_id)
           $("#edu").val(_edu)
+          $("#startdate").val(data.startdate || "")
+          $("#enddate").val(data.enddate || "")
         }) // btn-edit
 
       } else {
@@ -165,6 +184,7 @@ $().ready(async () => {
     if (flag) {
       $("#id").val("")
       $("#edu").val("")
+      $("#startdate, #enddate").val("")
       $("#btnAdd").addClass("hidden")
       $("#formArea").removeClass("hidden")
       $("#iTable").addClass("hidden")
@@ -196,11 +216,13 @@ $().ready(async () => {
         id: $("#id").val(),
         edu: _edu
       }
+      _data.startdate = $("#startdate").val()
+      _data.enddate = $("#enddate").val()
       $.post("controllers/edu_controller.php?flag=save", _data, function(res) {
         if (res.success) {
           $("#main").load("pages/super/edu.php")
         } else {
-          $("#message").text("## บันทึกภาคปีการศึกษาผิดพลาด โปรดตรวจสอบข้อมูล ##").show().fadeOut(
+          $("#message").text(res.message ? `## ${res.message} ##` : "## บันทึกภาคปีการศึกษาผิดพลาด โปรดตรวจสอบข้อมูล ##").show().fadeOut(
             3000)
         }
       }, "json")
