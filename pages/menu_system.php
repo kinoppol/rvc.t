@@ -17,6 +17,11 @@
     </a>
   </p>
   <p class="my-2">
+    <a class="ml-4 hover:text-red-900" href="system/?p=rvcone">
+      <i class="fa-solid fa-id-badge fa-fw mr-1 text-slate-500"></i> RVC-ONE (SSO / ซิงค์รายชื่อ)
+    </a>
+  </p>
+  <p class="my-2">
     <a class="ml-4 hover:text-red-900" href="system/?p=admins">
       <i class="fa-solid fa-user-shield fa-fw mr-1 text-slate-500"></i> บัญชีผู้ดูแลระบบ
     </a>

@@ -317,6 +317,24 @@ if ($isPost) {
       flash("ok", ($exists ? "เปลี่ยนรหัสผ่านของ " : "เพิ่มผู้ดูแล ") . $username . " แล้ว");
       go("admins");
 
+    case "staff_admin_grant":
+      $pid = preg_replace('/\D/', "", (string)($_POST["people_id"] ?? ""));
+      if ($pid === "" || !(new AppAdmin())->grantStaff($pid, $actor)) {
+        flash("error", "แต่งตั้งไม่สำเร็จ", "ไม่พบบุคลากรที่เลือก หรือบุคลากรพ้นสภาพแล้ว");
+        go("admins");
+      }
+      AppAdmin::audit("staff_admin_grant", "ok", $pid);
+      flash("ok", "แต่งตั้งเป็นผู้ดูแลระบบแล้ว", "มีผลเมื่อบุคลากรคนนั้นเข้าสู่ระบบครั้งถัดไป");
+      go("admins");
+
+    case "staff_admin_revoke":
+      $pid = preg_replace('/\D/', "", (string)($_POST["people_id"] ?? ""));
+      if ($pid !== "" && (new AppAdmin())->revokeStaff($pid, $actor)) {
+        AppAdmin::audit("staff_admin_revoke", "ok", $pid);
+        flash("ok", "ถอดถอนสิทธิ์ผู้ดูแลระบบแล้ว", "มีผลทันที");
+      }
+      go("admins");
+
     case "admin_toggle":
       $id = (int)($_POST["id"] ?? 0);
       $active = ($_POST["active"] ?? "") === "1";
@@ -635,9 +653,71 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
     break;
 
   case "admins":
-    $list = (new AppAdmin())->all();
-    page("บัญชีผู้ดูแลระบบ", "admins", function () use ($list) {
-      card_open("fa-user-shield", "บัญชีผู้ดูแลระบบ");
+    $aa = new AppAdmin();
+    $list = $aa->all();
+    $staff = $aa->staffAdmins();
+    $cands = $aa->staffCandidates();
+    page("บัญชีผู้ดูแลระบบ", "admins", function () use ($list, $staff, $cands) {
+      card_open("fa-user-tie", "บุคลากรที่เป็นผู้ดูแลระบบ");
+      ?>
+      <p class="text-xs text-gray-500 mb-3">บุคลากรที่ได้รับแต่งตั้งจะเห็นเมนู “ผู้ดูแลระบบ” และ Administrator หลังเข้าสู่ระบบด้วยบัญชีบุคลากรของตัวเอง (รหัสผ่าน RMS หรือ RVC-ONE) — ถอดถอนแล้วมีผลทันที</p>
+      <?php $active = array_filter($staff, fn($s) => (int)$s["active"] === 1); ?>
+      <?php if (!$active): ?>
+        <p class="text-xs text-gray-400 mb-3">ยังไม่มีบุคลากรที่ได้รับแต่งตั้ง</p>
+      <?php else: ?>
+        <table class="w-full text-xs text-slate-600 mb-4">
+          <thead><tr class="border-b text-left text-slate-500"><th class="py-2">ชื่อ-นามสกุล</th><th>แต่งตั้งโดย</th><th>เมื่อ</th><th></th></tr></thead>
+          <tbody>
+          <?php foreach ($active as $s): ?>
+            <tr class="border-b border-gray-100">
+              <td class="py-2"><?= e(trim($s["people_name"] . " " . $s["people_surname"]) ?: $s["people_id"]) ?><?= (int)$s["people_exit"] ? ' <span class="text-amber-700">(พ้นสภาพ — ไม่มีผล)</span>' : "" ?></td>
+              <td><?= e($s["granted_by"]) ?></td>
+              <td><?= e($s["granted_at"]) ?></td>
+              <td class="text-right">
+                <form method="post" action="?p=staff_admin_revoke" class="inline">
+                  <?= Security::csrfField() ?>
+                  <input type="hidden" name="people_id" value="<?= e($s["people_id"]) ?>">
+                  <button class="text-red-700 hover:underline" data-confirm-click="ถอดถอนสิทธิ์ผู้ดูแลระบบของ <?= e(trim($s["people_name"] . " " . $s["people_surname"])) ?>?">ถอดถอน</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach ?>
+          </tbody>
+        </table>
+      <?php endif ?>
+      <form method="post" action="?p=staff_admin_grant" class="flex flex-wrap items-end gap-3 text-xs">
+        <?= Security::csrfField() ?>
+        <label class="flex-1 min-w-64">ค้นหาบุคลากร
+          <input id="staffFilter" class="<?= INPUT ?> mt-1" placeholder="พิมพ์ชื่อหรือนามสกุล" autocomplete="off"></label>
+        <label class="flex-1 min-w-64">เลือกบุคลากร
+          <select id="staffSelect" name="people_id" class="<?= INPUT ?> mt-1 bg-white" required>
+            <option value="">— เลือก (<?= count($cands) ?> คน) —</option>
+            <?php foreach ($cands as $c): ?>
+              <option value="<?= e($c["people_id"]) ?>"><?= e($c["people_name"] . " " . $c["people_surname"]) ?></option>
+            <?php endforeach ?>
+          </select></label>
+        <button class="<?= BTN_GREEN ?>" data-confirm-click="แต่งตั้งบุคลากรที่เลือกเป็นผู้ดูแลระบบ?"><i class="fa-solid fa-user-plus"></i> แต่งตั้ง</button>
+      </form>
+      <script>
+        (function () {
+          const f = document.getElementById('staffFilter'), sel = document.getElementById('staffSelect');
+          f.addEventListener('input', function () {
+            const q = f.value.trim().toLowerCase();
+            let first = null;
+            Array.from(sel.options).forEach(function (o, i) {
+              if (i === 0) return;
+              const show = q === '' || o.text.toLowerCase().includes(q);
+              o.hidden = !show;
+              if (show && !first) first = o;
+            });
+            if (q !== '' && first) sel.value = first.value;
+          });
+        })();
+      </script>
+      <?php
+      card_close();
+
+      card_open("fa-user-shield", "บัญชีผู้ดูแลระบบ (ชื่อผู้ใช้ / รหัสผ่าน)");
       ?>
       <table class="w-full text-xs text-slate-600">
         <thead><tr class="border-b text-left text-slate-500"><th class="py-2">ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>สถานะ</th><th>เข้าระบบล่าสุด</th><th></th></tr></thead>

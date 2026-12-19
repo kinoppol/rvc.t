@@ -50,6 +50,7 @@ class Security
       "samesite" => "Lax",
     ]);
     session_start();
+    if (!empty($_SESSION["sess_app_admin"])) AppAdmin::revalidateStaffAdmin();
   }
 
   static function sendHeaders(): void

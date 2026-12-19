@@ -53,6 +53,7 @@ class People {
         endif;
       endwhile;
     endif;
+    AppAdmin::applyStaffAdmin((string)$data->people_id);
     Role::init();
   }
 

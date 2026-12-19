@@ -94,6 +94,86 @@ class AppAdmin
     $_SESSION["sess_system"] = $systems;
   }
 
+  // ---------------------------------------------------------------- บุคลากรที่เป็นผู้ดูแลระบบ
+  const STAFF_PREFIX = "people:";
+  const ADMIN_SYSTEM = ["system_depgroup_id" => 0, "system_id" => 0, "system" => "ผู้ดูแลระบบ", "has_item" => 0, "level" => 1];
+
+  static function isStaffAdmin(string $peopleId): bool
+  {
+    if ($peopleId === "") return false;
+    try {
+      $r = Database::run(Database::connect(), "SELECT 1 FROM app_admin_people a JOIN people p ON p.people_id = a.people_id
+        WHERE a.people_id = ? AND a.active = 1 AND p.people_exit = 0", [$peopleId])->fetch_row();
+      return (bool)$r;
+    } catch (Throwable $e) {
+      return false; // ยังไม่ได้รัน migration
+    }
+  }
+
+  function staffAdmins(): array
+  {
+    return $this->link->query("SELECT a.*, p.people_name, p.people_surname, p.people_exit
+      FROM app_admin_people a LEFT JOIN people p ON p.people_id = a.people_id
+      ORDER BY a.active DESC, p.people_name")->fetch_all(MYSQLI_ASSOC);
+  }
+
+  /** บุคลากรที่ยังทำงานอยู่และยังไม่ได้เป็นผู้ดูแล สำหรับเลือกแต่งตั้ง */
+  function staffCandidates(): array
+  {
+    return $this->link->query("SELECT p.people_id, TRIM(p.people_name) people_name, TRIM(p.people_surname) people_surname
+      FROM people p LEFT JOIN app_admin_people a ON a.people_id = p.people_id AND a.active = 1
+      WHERE p.people_exit = 0 AND a.people_id IS NULL ORDER BY p.people_name, p.people_surname")->fetch_all(MYSQLI_ASSOC);
+  }
+
+  function grantStaff(string $peopleId, string $actor): bool
+  {
+    $p = Database::run($this->link, "SELECT people_id FROM people WHERE people_id = ? AND people_exit = 0", [$peopleId])->fetch_row();
+    if (!$p) return false;
+    Database::run($this->link, "INSERT INTO app_admin_people (people_id, active, granted_by, granted_at) VALUES (?, 1, ?, NOW())
+      ON DUPLICATE KEY UPDATE active = 1, granted_by = VALUES(granted_by), granted_at = NOW(), revoked_by = NULL, revoked_at = NULL", [$peopleId, $actor]);
+    return true;
+  }
+
+  function revokeStaff(string $peopleId, string $actor): bool
+  {
+    Database::run($this->link, "UPDATE app_admin_people SET active = 0, revoked_by = ?, revoked_at = NOW() WHERE people_id = ? AND active = 1", [$actor, $peopleId]);
+    return (int)$this->link->query("SELECT ROW_COUNT()")->fetch_row()[0] > 0;
+  }
+
+  /** เรียกหลังบุคลากรเข้าสู่ระบบ (ก่อน Role::init): ให้สิทธิ์ผู้ดูแลระบบถ้าได้รับแต่งตั้ง */
+  static function applyStaffAdmin(string $peopleId): void
+  {
+    if (!self::isStaffAdmin($peopleId)) return;
+    $_SESSION["sess_app_admin"] = self::STAFF_PREFIX . $peopleId;
+    $_SESSION["sess_admin"] = true;
+    $systems = $_SESSION["sess_system"] ?? [];
+    $hasAdmin = false;
+    foreach ($systems as $s) if ((int)$s["system_id"] === 0) $hasAdmin = true;
+    if (!$hasAdmin) array_unshift($systems, self::ADMIN_SYSTEM);
+    $_SESSION["sess_system"] = $systems;
+  }
+
+  /** ถอนสิทธิ์ทันทีถ้าถูกถอดจากผู้ดูแลระหว่างที่ยังเข้าสู่ระบบอยู่ */
+  static function revalidateStaffAdmin(): void
+  {
+    $v = (string)($_SESSION["sess_app_admin"] ?? "");
+    if (!str_starts_with($v, self::STAFF_PREFIX)) return;
+    $pid = substr($v, strlen(self::STAFF_PREFIX));
+    if (($_SESSION["sess_id"] ?? "") === $pid && self::isStaffAdmin($pid)) return;
+    unset($_SESSION["sess_app_admin"]);
+    $strip = function (array $systems): array {
+      return array_values(array_filter($systems, fn($s) => (int)$s["system_id"] !== 0));
+    };
+    if (isset($_SESSION["sess_system"])) {
+      $_SESSION["sess_system"] = $strip($_SESSION["sess_system"]);
+      if (!$_SESSION["sess_system"]) unset($_SESSION["sess_system"], $_SESSION["sess_admin"]);
+    }
+    if (isset($_SESSION["role_main"]["sess_system"])) {
+      $_SESSION["role_main"]["sess_system"] = $strip($_SESSION["role_main"]["sess_system"]);
+      if (!$_SESSION["role_main"]["sess_system"]) unset($_SESSION["role_main"]["sess_system"], $_SESSION["role_main"]["sess_admin"]);
+    }
+  }
+
   static function audit(string $action, string $result, $detail = null, ?mysqli $link = null): void
   {
     try {

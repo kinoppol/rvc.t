@@ -40,7 +40,9 @@ class Role
 
   static function canSwitch(): bool
   {
-    return !empty($_SESSION["logged_in"]) && empty($_SESSION["sess_app_admin"])
+    // บัญชีผู้ดูแลระบบล้วน (app_admins) ไม่มีบทบาทครู แต่บุคลากรที่ได้รับแต่งตั้งเป็นผู้ดูแลยังสลับบทบาทได้
+    $app = (string)($_SESSION["sess_app_admin"] ?? "");
+    return !empty($_SESSION["logged_in"]) && ($app === "" || str_starts_with($app, AppAdmin::STAFF_PREFIX))
       && isset($_SESSION["role_main"]) && !empty($_SESSION["role_helper"]);
   }
 
