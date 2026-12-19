@@ -12,3 +12,13 @@ body.sidebar-collapsed #sidebar { display: none; }
 /* เปลี่ยนหน้าแบบโหลดใหม่ทั้งหน้า (หน้าผู้ดูแลระบบ): เบราว์เซอร์คงหน้าเดิมไว้จนหน้าใหม่พร้อม แล้วค่อยเปลี่ยน ไม่วาบขาว */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+
+/* เปลี่ยนหน้าในหน้าหลัก (getPage): หน้าใหม่เตรียมอยู่ด้านหลังสำเนาของหน้าเดิม */
+#content { position: relative; }
+#main.page-loading { visibility: hidden; position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+#pageHold { pointer-events: none; }
+#pageProgress { position: fixed; top: 58px; left: 0; height: 3px; width: 0; z-index: 50; opacity: 0;
+  background: linear-gradient(90deg, #0e7490, #22d3ee); transition: opacity .2s ease; }
+#pageProgress.is-on { opacity: 1; animation: pageProgress 1.2s ease-out forwards; }
+@keyframes pageProgress { 0% { width: 0 } 30% { width: 45% } 100% { width: 85% } }
+@media (prefers-reduced-motion: reduce) { #pageProgress.is-on { animation: none; width: 60%; } }

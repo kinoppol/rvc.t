@@ -51,7 +51,7 @@ let skPending = 0
 let skTableTimer = null
 function showTableSkeletons() {
   skTableTimer = null
-  if (skPending === 0) return
+  if (skPending === 0 || $('#main').hasClass('page-loading')) return
   $('#main table').each(function () {
     let $t = $(this)
     if ($t.hasClass('sk-loading')) return
@@ -84,28 +84,78 @@ $(document).ajaxComplete(function (e, xhr, opt) {
   }
 })
 
-// แสดง skeleton เฉพาะเมื่อโหลดช้า — ถ้าเร็วจะเปลี่ยนเนื้อหาทันทีโดยไม่กระพริบ
+// ---------- เปลี่ยนหน้า (getPage) โดยไม่กระพริบ ----------
+// คงหน้าเดิมไว้บนจอ (สำเนานิ่ง) ระหว่างโหลดหน้าใหม่ไว้เบื้องหลัง รอจนข้อมูลตาราง (controllers/...) มาครบ
+// แล้วค่อยสลับครั้งเดียว — มีแถบความคืบหน้าบาง ๆ ใต้หัวเว็บ · หน้าแรก (ยังไม่มีเนื้อหา) แสดง skeleton แทน
 const SK_DELAY = 250
+const HOLD_MAX = 2500 // รอข้อมูลนานสุดเท่านี้ แล้วแสดงเลย
 let pageSeq = 0
+
+function pageProgress(on) {
+  let bar = document.getElementById('pageProgress')
+  if (!bar) {
+    bar = document.createElement('div')
+    bar.id = 'pageProgress'
+    document.body.appendChild(bar)
+  }
+  bar.classList.toggle('is-on', on)
+}
+
+function pageReveal(seq) {
+  if (seq !== pageSeq) return
+  $('#pageHold').remove()
+  $('#main').removeClass('page-loading')
+  pageProgress(false)
+}
+
+function pageWaitData(seq) {
+  const start = Date.now()
+  // ให้สคริปต์ในหน้าใหม่ ($().ready) เริ่มเรียกข้อมูลก่อน แล้วค่อยนับ
+  setTimeout(function check() {
+    if (seq !== pageSeq) return
+    if (skPending === 0 || Date.now() - start > HOLD_MAX) {
+      // รอให้ callback วาดตาราง/DataTables เสร็จอีกหนึ่งเฟรม
+      requestAnimationFrame(function () { pageReveal(seq) })
+    } else setTimeout(check, 30)
+  }, 40)
+}
+
 function getPage(_url) {
   skPending = 0
   const seq = ++pageSeq
-  const $main = $('#main')
-  const skTimer = setTimeout(function () { if (seq === pageSeq) $main.html(skeletonPage()) }, $main.children().length ? SK_DELAY : 120)
+  const main = document.getElementById('main')
+  const $main = $(main)
+  $('#pageHold').remove()
+  const hold = document.createElement('div')
+  hold.id = 'pageHold'
+  hold.className = main.className
+  if ($main.children().length && !$main.hasClass('page-loading')) {
+    main.childNodes.forEach(function (c) { hold.appendChild(c.cloneNode(true)) }) // สำเนา: สคริปต์ไม่ทำงานซ้ำ
+  } else {
+    hold.innerHTML = skeletonPage()
+  }
+  // สำเนาต้องไม่มี id/name ซ้ำกับหน้าจริง — ไม่งั้นสคริปต์ของหน้าใหม่ ($('#iTable') ฯลฯ) จะไปจับสำเนาแทน
+  hold.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id') })
+  hold.querySelectorAll('[name]').forEach(function (el) { el.removeAttribute('name') })
+  hold.querySelectorAll('input, select, textarea, button').forEach(function (el) { el.disabled = true })
+  hold.setAttribute('aria-hidden', 'true')
+  main.parentNode.insertBefore(hold, main.nextSibling)
+  $main.addClass('page-loading')
+  pageProgress(true)
   $.ajax({
     cache: false,
     method: "get",
     url: _url,
     success: function(res) {
       if (seq !== pageSeq) return // คลิกหน้าอื่นไปแล้ว
-      clearTimeout(skTimer)
       $main.html(res)
       $('#content').scrollTop(0)
+      pageWaitData(seq)
     },
     error: function() {
       if (seq !== pageSeq) return
-      clearTimeout(skTimer)
       $main.html('<div class="bg-white rounded-lg shadow-lg p-4 mt-4 text-red-600">โหลดหน้าไม่สำเร็จ กรุณาลองใหม่</div>')
+      pageReveal(seq)
     }
   })
 }

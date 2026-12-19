@@ -127,7 +127,7 @@ function fragment_page(string $tab): void
 {
   $t = AdminNav::tab($tab);
   page($t["label"], $tab, function () use ($t) {
-    echo '<div id="main"></div><script>window.ADMIN_FRAGMENT = ' . json_encode($t["frag"]) . ';</script>';
+    echo '<div class="relative"><div id="main"></div></div><script>window.ADMIN_FRAGMENT = ' . json_encode($t["frag"]) . ';</script>';
   }, true);
 }
 

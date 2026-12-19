@@ -20,7 +20,9 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/x-icon" href="<?= e($base) ?>images/t.png">
   <title><?= e($title) ?> - teacher@RVC</title>
+  <script>/* view transition ที่ถูกยกเลิก (เช่น แท็บไม่ได้แสดงอยู่) ไม่ใช่ error — หน้าเปลี่ยนตามปกติ */['pagereveal','pageswap'].forEach(function(n){addEventListener(n,function(e){var v=e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})})})</script>
   <link rel="preload" href="<?= e($base) ?>assets/fonts/Sarabun-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="<?= e($base) ?>assets/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/shell.css?v=<?= @filemtime(__DIR__ . "/../assets/css/shell.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/output.css?v=<?= @filemtime(__DIR__ . "/../assets/css/output.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/fontawesome.min.css">

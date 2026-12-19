@@ -15,7 +15,9 @@ endif;
   <link rel="icon" type="image/x-icon" href="images/t.png">
   <meta name="csrf-token" content="<?php echo htmlspecialchars(Security::csrfToken()) ?>">
   <title>teacher@RVC</title>
+  <script>/* view transition ที่ถูกยกเลิก (เช่น แท็บไม่ได้แสดงอยู่) ไม่ใช่ error — หน้าเปลี่ยนตามปกติ */['pagereveal','pageswap'].forEach(function(n){addEventListener(n,function(e){var v=e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){p&&p.catch(function(){})})})})</script>
   <link rel="preload" href="assets/fonts/Sarabun-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/shell.css?v=<?php echo filemtime(__DIR__ . "/assets/css/shell.css") ?>">
   <link rel="stylesheet" href="assets/css/output.css?v=<?php echo filemtime(__DIR__ . "/assets/css/output.css") ?>">
   <link rel="stylesheet" href="assets/css/fontawesome.min.css">
