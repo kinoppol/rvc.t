@@ -82,10 +82,7 @@ endif;
         <?php require "pages/sidebar_top.php" ?>
 
         <?php if (!isset($_SESSION["logged_in"])): ?>
-          <hr class="my-3 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
-          <div class="mt-1 text-gray-600">
-            <p class="my-2"><a class="link ml-4 hover:text-red-900 cursor-pointer" href="pages/manual.php"><i class="fa-solid fa-book fa-fw mr-1 text-slate-500"></i> คู่มือใช้งานสำหรับครู</a></p>
-          </div>
+          <?php require "pages/menu_guest.php" ?>
         <?php endif ?>
 
         <?php if (isset($_SESSION["logged_in"]) && isset($_SESSION["sess_boss"])): ?>
@@ -113,11 +110,6 @@ endif;
           <?php require_once("pages/menu_system.php") ?>
         <?php endif ?>
 
-        <?php if (!isset($_SESSION["logged_in"])): ?>
-          <div class="mt-6 text-center">
-            <a href="system/?p=login" class="text-gray-400 hover:text-red-900"><i class="fa-solid fa-gear mr-1"></i>ผู้ดูแลระบบ</a>
-          </div>
-        <?php endif ?>
 
       </aside>
 
