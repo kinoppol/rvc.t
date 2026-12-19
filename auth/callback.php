@@ -63,19 +63,20 @@ try {
 $link = Database::connect();
 $oa = Database::run($link, "SELECT * FROM oa_users WHERE oa_user_id = ?", [(int)$u["id"]])->fetch_assoc();
 $name = trim(($u["first_name"] ?? "") . " " . ($u["last_name"] ?? ""));
-if (!$oa || $oa["status"] === "suspended") {
-  AppAdmin::audit("sso_login", "fail", ["oa_user_id" => (int)$u["id"], "reason" => "suspended"]);
-  oa_page(403, "บัญชีถูกระงับ", "บัญชี RVC-ONE ของคุณถูกระงับการใช้งาน");
+$row = null;
+$diag = $oa ? $sync->diagnose($oa) : ["code" => "not_synced", "missing" => "", "user" => "บันทึกข้อมูลบัญชีไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"];
+if ($diag === null) {
+  $row = (new People())->find_for_login($oa["people_id"])->fetch_object();
+  if (!$row) $diag = ["code" => "no_people", "user" => "ไม่สามารถเริ่มใช้งานบัญชีของคุณได้ กรุณาแจ้งผู้ดูแลระบบ"];
 }
-if ($oa["user_type"] !== "staff") {
-  AppAdmin::audit("sso_login", "fail", ["oa_user_id" => (int)$u["id"], "reason" => "not_staff"]);
-  oa_page(403, "ระบบนี้สำหรับครูและบุคลากร", "teacher@RVC เปิดให้ใช้งานเฉพาะครูและบุคลากรของวิทยาลัย");
-}
-$row = $oa["people_id"] ? (new People())->find_for_login($oa["people_id"])->fetch_object() : null;
-if (!$row) {
-  AppAdmin::audit("sso_login", "fail", ["oa_user_id" => (int)$u["id"], "reason" => "no_people"]);
-  oa_page(403, "ไม่พบข้อมูลของคุณใน teacher@RVC",
-    "บัญชี RVC-ONE ($name) ยังไม่ได้เชื่อมกับข้อมูลบุคลากรในระบบ หรือบัญชีถูกปิดใช้งาน\nกรุณาแจ้งผู้ดูแลระบบพร้อมรหัสผู้ใช้ RVC-ONE: " . (int)$u["id"]);
+if ($diag !== null) {
+  AppAdmin::audit("sso_login", "fail", ["oa_user_id" => (int)$u["id"], "reason" => $diag["code"]]);
+  $titles = [
+    "suspended" => "บัญชีถูกระงับ",
+    "not_staff" => "ระบบนี้สำหรับครูและบุคลากร",
+  ];
+  oa_page(403, $titles[$diag["code"]] ?? "ยังเข้าใช้งาน teacher@RVC ไม่ได้",
+    ($name !== "" ? "บัญชี RVC-ONE: $name (รหัส " . (int)$u["id"] . ")\n\n" : "") . $diag["user"]);
 }
 
 // ---- สร้าง session ของระบบนี้

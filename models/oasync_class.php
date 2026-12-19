@@ -226,9 +226,81 @@ class OaSync
     return Database::run($this->link, "SELECT * FROM oa_sync_runs ORDER BY id DESC LIMIT " . max(1, $limit))->fetch_all(MYSQLI_ASSOC);
   }
 
-  function unlinkedStaff(int $limit = 50): array
+  /** ครูและบุคลากร (active) ที่เข้าสู่ระบบผ่าน RVC-ONE ไม่ได้ พร้อมสาเหตุ */
+  function unlinkedStaff(int $limit = 100): array
   {
-    return Database::run($this->link, "SELECT oa_user_id, first_name, last_name, department, national_id FROM oa_users
-      WHERE user_type = 'staff' AND people_id IS NULL AND status = 'active' ORDER BY first_name LIMIT " . max(1, $limit))->fetch_all(MYSQLI_ASSOC);
+    $rows = Database::run($this->link, "SELECT o.*, p.people_exit,
+        (SELECT COUNT(*) FROM people_pro pp WHERE pp.people_id = o.people_id) pro_rows
+      FROM oa_users o LEFT JOIN people p ON p.people_id = o.people_id
+      WHERE o.user_type = 'staff' AND o.status = 'active'
+        AND (o.people_id IS NULL OR p.people_id IS NULL OR p.people_exit <> 0
+             OR NOT EXISTS (SELECT 1 FROM people_pro pp WHERE pp.people_id = o.people_id))
+      ORDER BY o.first_name LIMIT " . max(1, $limit))->fetch_all(MYSQLI_ASSOC);
+    foreach ($rows as &$r) $r["diagnosis"] = $this->diagnose($r);
+    return $rows;
+  }
+
+  static function maskId(?string $id): string
+  {
+    $id = (string)$id;
+    return strlen($id) >= 6 ? substr($id, 0, 4) . str_repeat("•", strlen($id) - 6) . substr($id, -2) : $id;
+  }
+
+  /**
+   * หาสาเหตุที่ผู้ใช้ RVC-ONE เข้าสู่ระบบนี้ไม่ได้ (รับแถวจาก oa_users)
+   * คืน ["code", "missing" => สิ่งที่ขาด (สั้น), "user" => ข้อความถึงผู้ใช้, "admin" => วิธีแก้สำหรับผู้ดูแล] หรือ null ถ้าเข้าได้
+   */
+  function diagnose(array $o): ?array
+  {
+    $name = trim(($o["first_name"] ?? "") . " " . ($o["last_name"] ?? ""));
+    if (($o["status"] ?? "") === "suspended") {
+      return ["code" => "suspended", "missing" => "บัญชีถูกระงับใน RVC-ONE",
+        "user" => "บัญชี RVC-ONE ของคุณถูกระงับการใช้งาน", "admin" => "เปิดใช้งานบัญชีใน RVC-ONE"];
+    }
+    if (($o["user_type"] ?? "") !== "staff") {
+      return ["code" => "not_staff", "missing" => "ไม่ใช่ครูหรือบุคลากร",
+        "user" => "teacher@RVC เปิดให้ใช้งานเฉพาะครูและบุคลากรของวิทยาลัย", "admin" => "ประเภทผู้ใช้ใน RVC-ONE ต้องเป็น staff"];
+    }
+    $pid = $o["people_id"] ?? null;
+    if ($pid) {
+      $p = Database::run($this->link, "SELECT people_exit FROM people WHERE people_id = ?", [$pid])->fetch_row();
+      if (!$p) $pid = null;
+      elseif ((int)$p[0] !== 0) {
+        return ["code" => "people_exit", "missing" => "ข้อมูลบุคลากรถูกตั้งเป็นพ้นสภาพ/ปิดใช้งาน",
+          "user" => "ข้อมูลบุคลากรของคุณใน teacher@RVC ถูกตั้งเป็นพ้นสภาพหรือปิดใช้งานอยู่\nกรุณาแจ้งงานบุคลากรหรือผู้ดูแลระบบให้เปิดใช้งาน",
+          "admin" => "แก้สถานะพ้นสภาพ (people_exit) ของบุคลากร " . self::maskId($pid)];
+      } else {
+        $pro = Database::run($this->link, "SELECT 1 FROM people_pro WHERE people_id = ? LIMIT 1", [$pid])->fetch_row();
+        if (!$pro) {
+          return ["code" => "no_people_pro", "missing" => "ยังไม่มีข้อมูลตำแหน่ง/สังกัด",
+            "user" => "พบข้อมูลของคุณแล้ว แต่ยังไม่มีข้อมูลตำแหน่งและสังกัดใน teacher@RVC\nกรุณาแจ้งงานบุคลากรหรือผู้ดูแลระบบให้เพิ่มข้อมูลตำแหน่ง/สังกัดของคุณ",
+            "admin" => "เพิ่มข้อมูลตำแหน่ง/สังกัด (people_pro) ให้บุคลากร " . self::maskId($pid)];
+        }
+        return null;
+      }
+    }
+    $nid = (string)($o["national_id"] ?? "");
+    $byName = $name !== "" ? Database::run($this->link, "SELECT COUNT(*) FROM people WHERE TRIM(people_name) = ? AND TRIM(people_surname) = ?",
+      [trim((string)$o["first_name"]), trim((string)$o["last_name"])])->fetch_row()[0] : 0;
+    if ($nid === "") {
+      if ((int)$byName > 1) {
+        return ["code" => "name_ambiguous", "missing" => "ไม่มีเลขประจำตัวประชาชน และชื่อซ้ำหลายคน",
+          "user" => "บัญชี RVC-ONE ของคุณไม่มีเลขประจำตัวประชาชน และมีบุคลากรชื่อ “{$name}” มากกว่าหนึ่งคน ระบบจึงระบุตัวคุณไม่ได้\nกรุณาแจ้งผู้ดูแล RVC-ONE ให้เพิ่มเลขประจำตัวประชาชนในบัญชีของคุณ",
+          "admin" => "เพิ่มเลขประจำตัวประชาชนในบัญชี RVC-ONE (หรือเปิดสิทธิ์ส่ง national_id ให้แอปนี้)"];
+      }
+      return ["code" => "no_national_id", "missing" => "ไม่มีเลขประจำตัวประชาชน และไม่พบชื่อในข้อมูลบุคลากร",
+        "user" => "บัญชี RVC-ONE ของคุณยังไม่มีเลขประจำตัวประชาชน และไม่พบชื่อ “{$name}” ในข้อมูลบุคลากรของ teacher@RVC\nกรุณาแจ้งผู้ดูแล RVC-ONE ให้เพิ่มเลขประจำตัวประชาชนในบัญชีของคุณ หากยังเข้าไม่ได้ ให้แจ้งงานบุคลากรให้เพิ่มข้อมูลของคุณใน teacher@RVC",
+        "admin" => "เพิ่มเลขประจำตัวประชาชนในบัญชี RVC-ONE หรือแก้ชื่อ-นามสกุลให้ตรงกับข้อมูลบุคลากร"];
+    }
+    if (!preg_match('/^\d{13}$/', $nid)) {
+      return ["code" => "bad_national_id", "missing" => "เลขประจำตัวประชาชนใน RVC-ONE ไม่ครบ 13 หลัก",
+        "user" => "เลขประจำตัวประชาชนในบัญชี RVC-ONE ของคุณไม่ถูกต้อง (ต้องมี 13 หลัก)\nกรุณาแจ้งผู้ดูแล RVC-ONE ให้แก้ไข",
+        "admin" => "แก้เลขประจำตัวประชาชนในบัญชี RVC-ONE"];
+    }
+    $hint = (int)$byName > 0 ? " (พบชื่อ “{$name}” ในระบบ แต่เลขประจำตัวประชาชนไม่ตรงกัน)" : "";
+    return ["code" => "national_id_not_found", "missing" => "ไม่พบเลขประจำตัวประชาชนนี้ในข้อมูลบุคลากร" . $hint,
+      "user" => "ไม่พบเลขประจำตัวประชาชน " . self::maskId($nid) . " ในข้อมูลบุคลากรของ teacher@RVC" . $hint
+        . "\nกรุณาแจ้งงานบุคลากรหรือผู้ดูแลระบบให้เพิ่มข้อมูลของคุณ หรือตรวจเลขประจำตัวประชาชนในบัญชี RVC-ONE ให้ถูกต้อง",
+      "admin" => "เพิ่มบุคลากรเลข " . self::maskId($nid) . " ใน teacher@RVC (นำเข้าจาก RMS) หรือแก้เลขใน RVC-ONE ให้ตรง"];
   }
 }

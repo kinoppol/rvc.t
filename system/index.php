@@ -550,13 +550,13 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       <?php
       card_close();
 
-      $unl = $sync->unlinkedStaff(50);
+      $unl = $sync->unlinkedStaff(200);
       if ($unl) {
-        card_open("fa-user-slash", "ครูและบุคลากรใน RVC-ONE ที่ยังไม่พบในข้อมูลบุคลากร (เข้าสู่ระบบผ่าน RVC-ONE ไม่ได้)");
+        card_open("fa-user-slash", "ครูและบุคลากรใน RVC-ONE ที่เข้าสู่ระบบผ่าน RVC-ONE ไม่ได้ (" . count($unl) . " คน)");
         echo '<p class="text-xs text-gray-500 mb-2">จับคู่ด้วยเลขประจำตัวประชาชน หรือชื่อ-นามสกุลที่ตรงกันเพียงคนเดียว — ถ้า RVC-ONE ไม่ได้เปิดสิทธิ์ส่ง national_id ให้แอปนี้ ให้ขอผู้ดูแล RVC-ONE เปิดเพิ่ม</p>';
-        echo '<table class="w-full text-xs text-slate-600"><thead><tr class="text-left border-b"><th class="py-1">id</th><th>ชื่อ</th><th>แผนก</th><th>เลขประชาชน</th></tr></thead><tbody>';
+        echo '<table class="w-full text-xs text-slate-600"><thead><tr class="text-left border-b"><th class="py-1">id</th><th>ชื่อ</th><th>แผนก</th><th>เลขประชาชน</th><th>สิ่งที่ขาด / วิธีแก้</th></tr></thead><tbody>';
         foreach ($unl as $u) {
-          echo '<tr class="border-b border-gray-100"><td class="py-1">' . (int)$u["oa_user_id"] . '</td><td>' . e($u["first_name"] . " " . $u["last_name"]) . '</td><td>' . e($u["department"]) . '</td><td>' . ($u["national_id"] ? e(substr($u["national_id"], 0, 4) . "•••••••" . substr($u["national_id"], -2)) : '<span class="text-gray-400">ไม่ได้รับ</span>') . '</td></tr>';
+          echo '<tr class="border-b border-gray-100"><td class="py-1">' . (int)$u["oa_user_id"] . '</td><td>' . e($u["first_name"] . " " . $u["last_name"]) . '</td><td>' . e($u["department"]) . '</td><td>' . ($u["national_id"] ? e(substr($u["national_id"], 0, 4) . "•••••••" . substr($u["national_id"], -2)) : '<span class="text-gray-400">ไม่ได้รับ</span>') . '</td><td class="py-1"><span class="text-amber-700">' . e($u["diagnosis"]["missing"] ?? "") . '</span><br><span class="text-gray-500">' . e($u["diagnosis"]["admin"] ?? "") . '</span></td></tr>';
         }
         echo '</tbody></table>';
         card_close();
