@@ -181,7 +181,7 @@
         url: `controllers/rms_controller.php?flag=importPeople`,
         beforeSend: function() {
           $("#nodata").removeClass("hidden")
-          $("#nodata").prepend('<img id="theImg" src="images/loading.gif" style="width: 64px; margin: auto" />')
+          $("#nodata").prepend('<img id="theImg" src="' + (window.APP_BASE || '') + 'images/loading.gif" style="width: 64px; margin: auto" />')
         }
       }).done(function(res) {
         if (res.success) {
@@ -202,7 +202,7 @@
         url: `controllers/rms_controller.php?flag=importPeoplePro`,
         beforeSend: function() {
           $("#nodata").removeClass("hidden")
-          $("#nodata").prepend('<img id="theImg" src="images/loading.gif" style="width: 64px; margin: auto" />')
+          $("#nodata").prepend('<img id="theImg" src="' + (window.APP_BASE || '') + 'images/loading.gif" style="width: 64px; margin: auto" />')
         }
       }).done(async function(res) {
         if (res.success) {

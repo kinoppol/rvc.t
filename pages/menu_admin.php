@@ -11,50 +11,14 @@ while ($data = $res->fetch_object()) {
 <hr class="my-3 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
 
 <?php
-// งานที่รับผิดชอบก่อน (หัวหน้า แล้วผู้ช่วยงาน) เมนู Administrator ไว้ท้ายสุด
+// งานที่เป็นหัวหน้าก่อน แล้วงานที่เป็นผู้ช่วย (เมนูผู้ดูแลระบบอยู่ใน menu_system.php)
 $menu_systems = $_SESSION["sess_system"] ?? [];
-usort($menu_systems, fn($a, $b) => [(int)($a["system_id"] == 0), (int)$a["level"]] <=> [(int)($b["system_id"] == 0), (int)$b["level"]]);
+usort($menu_systems, fn($a, $b) => (int)$a["level"] <=> (int)$b["level"]);
 $helper_badge = '<span class="ml-1 rounded bg-cyan-100 text-cyan-800 px-1.5 py-0.5 text-[10px] font-normal align-middle">ผู้ช่วยงาน</span>';
 ?>
 <?php foreach ($menu_systems as $systems): ?>
 
-  <!-- admin -->
-  <?php if ($systems["system_id"] == 0): ?>
-    <h4 class="mt-5 ml-2 mb-2 text-red-900"><i class="fa-solid fa-screwdriver-wrench fa-fw mr-1"></i>Administrator</h4>
-    <div class="border border-transparent bg-gray-100 rounded-md text-xs">
-      <p class="my-2">
-        <a class="link ml-4 hover:text-red-900" href="pages/super/system.php">
-          <i class="fa-solid fa-gears fa-fw mr-1 text-slate-500"></i> ข้อมูลระบบ
-        </a>
-      </p>
-      <p class="my-2">
-        <a class="link ml-4 hover:text-red-900" href="pages/super/budget.php">
-          <i class="fa-solid fa-coins fa-fw mr-1 text-slate-500"></i> ข้อมูลปีงบประมาณ
-        </a>
-      </p>
-      <p class="my-2">
-        <a class="link ml-4 hover:text-red-900" href="pages/super/edu.php">
-          <i class="fa-solid fa-calendar-days fa-fw mr-1 text-slate-500"></i> ข้อมูลภาคปีการศึกษา
-        </a>
-      </p>
-      <p class="my-2">
-        <a class="link ml-4 hover:text-red-900" href="pages/super/people_dep.php">
-          <i class="fa-solid fa-sitemap fa-fw mr-1 text-slate-500"></i> แผนก/งาน
-        </a>
-      </p>
-      <p class="my-2">
-        <a class="link ml-4 hover:text-red-900" href="pages/super/personnel.php">
-          <i class="fa-solid fa-users fa-fw mr-1 text-slate-500"></i> บุคลากร
-        </a>
-      </p>
-      <p class="my-2">
-        <a class="link ml-4 hover:text-red-900" href="pages/admin/people_system.php?people_dep_id=<?php echo $systems["system_id"] ?>">
-          <i class="fa-solid fa-user-gear fa-fw mr-1 text-slate-500"></i> ผู้ช่วยปฏิบัติงาน
-        </a>
-      </p>
-    </div>
-  <?php endif ?>
-  <!-- admin -->
+  <?php if ($systems["system_id"] == 0) continue; // เมนูผู้ดูแลระบบอยู่ใน menu_system.php ?>
 
   <!-- แผนกวิชา/งาน -->
   <?php if ($systems["system_depgroup_id"] == 3): ?>

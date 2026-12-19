@@ -91,12 +91,40 @@ function sidebar(string $active): string
   }, $h);
 }
 
-function page(string $title, string $active, callable $body): void
+/** แถบแท็บของหมวดที่หน้านี้อยู่ */
+function tab_bar(string $active): string
 {
-  layout_head($title, BASE, sidebar($active), $_SESSION["sess_name"] ?? "", "?p=logout");
+  $sec = AdminNav::section($active);
+  if (!$sec || count(AdminNav::SECTIONS[$sec]["tabs"]) < 2) return "";
+  $h = '<nav class="flex flex-wrap gap-1 border-b border-gray-300 mb-4 text-xs" role="tablist">';
+  foreach (AdminNav::SECTIONS[$sec]["tabs"] as $key => $t) {
+    $on = $key === $active;
+    $href = $t["href"] ?? "?p=" . $key;
+    $cls = $on ? "bg-white border-gray-300 text-cyan-800 font-bold -mb-px" : "border-transparent text-gray-600 hover:text-cyan-800 hover:bg-white/60";
+    $h .= '<a role="tab" aria-selected="' . ($on ? "true" : "false") . '" href="' . e($href) . '"' . (isset($t["href"]) ? ' target="_blank"' : "")
+      . ' class="px-3 py-2 rounded-t-md border border-b-0 ' . $cls . '"><i class="fa-solid ' . e($t["icon"]) . ' mr-1"></i>' . e($t["label"]) . '</a>';
+  }
+  return $h . '</nav>';
+}
+
+function page(string $title, string $active, callable $body, bool $app = false): void
+{
+  $sec = AdminNav::section($active);
+  $heading = $sec ? AdminNav::SECTIONS[$sec]["label"] : $title;
+  layout_head($heading, BASE, sidebar($sec ? AdminNav::firstTab($sec) : $active), $_SESSION["sess_name"] ?? "", "?p=logout", $app);
+  echo tab_bar($active);
   alert_box(take_flash());
   $body();
   layout_foot(BASE);
+}
+
+/** แท็บที่เป็นหน้าเดิมของระบบหลัก: โหลดเข้า #main (คำขอ AJAX ถูกเติม ../ ใน layout) */
+function fragment_page(string $tab): void
+{
+  $t = AdminNav::tab($tab);
+  page($t["label"], $tab, function () use ($t) {
+    echo '<div id="main"></div><script>window.ADMIN_FRAGMENT = ' . json_encode($t["frag"]) . ';</script>';
+  }, true);
 }
 
 // ---------------------------------------------------------------- ตรวจ CSRF ทุก POST
@@ -260,7 +288,7 @@ if ($isPost) {
         $why = rvcone_sso_only_blocker();
         if ($why) {
           flash("error", "ยังเปิด “RVC-ONE เท่านั้น” ไม่ได้", $why);
-          go("rvcone");
+          go("rvcone_login");
         }
       }
       $cfg = Database::config() ?? [];
@@ -268,11 +296,11 @@ if ($isPost) {
       $cfg["oa"]["login_mode"] = $mode;
       if (!Database::writeConfig($cfg)) {
         flash("error", "บันทึกไม่สำเร็จ", "เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนไฟล์");
-        go("rvcone");
+        go("rvcone_login");
       }
       AppAdmin::audit("rvcone_login_mode", "ok", ["login_mode" => $mode]);
       flash("ok", $mode === "sso_only" ? "เปิดให้ครูและบุคลากรลงชื่อเข้าใช้ผ่าน RVC-ONE เท่านั้นแล้ว" : "เปิดให้ลงชื่อเข้าใช้ได้ทั้ง RVC-ONE และชื่อผู้ใช้/รหัสผ่านแล้ว");
-      go("rvcone");
+      go("rvcone_login");
 
     case "rvcone_save":
       $cfg = Database::config() ?? [];
@@ -282,7 +310,7 @@ if ($isPost) {
       $clientId = trim((string)($_POST["client_id"] ?? ""));
       if (!preg_match('#^https?://[^\s]+$#', $base) || !preg_match('#^https?://[^\s]+$#', $redirect) || !preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $clientId)) {
         flash("error", "ข้อมูลไม่ถูกต้อง", "ตรวจรูปแบบ URL และ client_id");
-        go("rvcone");
+        go("rvcone_settings");
       }
       $secret = (string)($_POST["client_secret"] ?? "");
       $cfg["oa"] = [
@@ -297,12 +325,12 @@ if ($isPost) {
       if (!empty($_POST["clear_secret"])) $cfg["oa"]["client_secret"] = "";
       if (!Database::writeConfig($cfg)) {
         flash("error", "บันทึกไม่สำเร็จ", "เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนไฟล์");
-        go("rvcone");
+        go("rvcone_settings");
       }
       AppAdmin::audit("rvcone_save", "ok", ["base" => $base, "client_id" => $clientId, "secret_changed" => $secret !== "" || !empty($_POST["clear_secret"]),
         "sso_enabled" => $cfg["oa"]["sso_enabled"], "sync_types" => $cfg["oa"]["sync_types"]]);
       flash("ok", "บันทึกการตั้งค่า RVC-ONE แล้ว");
-      go("rvcone");
+      go("rvcone_settings");
 
     case "rvcone_test":
       $r = RvcOne::request("GET", "/api/users.php", ["type" => RvcOne::settings()["sync_types"], "limit" => 1], 15);
@@ -335,7 +363,7 @@ if ($isPost) {
       foreach ($st["resources"] as $res => $r) $lines[] = rms_sync_line($res, $r);
       if ($st["ok"]) flash("ok", "ดึงข้อมูลจาก RMS สำเร็จ", implode("\n", $lines));
       else flash("error", "ดึงข้อมูลจาก RMS ไม่สำเร็จบางส่วน", trim(($st["error"] ?? "") . "\n" . implode("\n", $lines)));
-      go("rvcone");
+      go("rvcone_rms");
 
     case "backup_export":
       @set_time_limit(0);
@@ -470,6 +498,10 @@ if ($isPost) {
 }
 
 // ---------------------------------------------------------------- pages (GET)
+if (!empty(AdminNav::tab($p)["frag"])) {
+  fragment_page($p);
+  exit;
+}
 switch ($p) {
   case "migrations":
     $m = new Migrator();
@@ -601,7 +633,10 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
     break;
 
   case "rvcone":
-    page("RVC-ONE (SSO / ซิงค์รายชื่อ)", "rvcone", function () {
+  case "rvcone_login":
+  case "rvcone_rms":
+  case "rvcone_settings":
+    page("RVC-ONE / RMS", $p, function () use ($p) {
       $s = RvcOne::settings();
       $sync = new OaSync();
       $sum = $sync->summary();
@@ -609,7 +644,10 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       $appBase = rvcone_app_base();
       $startUrl = $appBase . "auth/login.php";
       $cbUrl = $appBase . "auth/callback.php";
+      $ok = '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>';
+      $no = '<i class="fa-solid fa-circle-xmark text-red-600 mr-1"></i>';
 
+      if ($p === "rvcone") {
       card_open("fa-id-badge", "สถานะ");
       $ok = '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>';
       $no = '<i class="fa-solid fa-circle-xmark text-red-600 mr-1"></i>';
@@ -631,6 +669,9 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       echo '</div>';
       card_close();
 
+      }
+
+      if ($p === "rvcone_login") {
       $blocker = rvcone_sso_only_blocker();
       card_open("fa-door-open", "รูปแบบการลงชื่อเข้าใช้ของครูและบุคลากร");
       ?>
@@ -652,6 +693,9 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       <?php
       card_close();
 
+      }
+
+      if ($p === "rvcone_settings") {
       card_open("fa-gear", "ตั้งค่าการเชื่อมต่อ");
       ?>
       <form method="post" action="?p=rvcone_save" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -679,6 +723,9 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       <?php
       card_close();
 
+      }
+
+      if ($p === "rvcone") {
       $unl = $sync->unlinkedStaff(200);
       if ($unl) {
         card_open("fa-user-slash", "ครูและบุคลากรใน RVC-ONE ที่เข้าสู่ระบบผ่าน RVC-ONE ไม่ได้ (" . count($unl) . " คน)");
@@ -691,6 +738,9 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
         card_close();
       }
 
+      }
+
+      if ($p === "rvcone_rms") {
       $rms = new RmsSync();
       $rmsRuns = $rms->runs(10);
       $rmsSince = $rms->lastSince();
@@ -722,6 +772,9 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       }
       card_close();
 
+      }
+
+      if ($p === "rvcone") {
       $runs = $sync->runs(15);
       card_open("fa-clock-rotate-left", "ประวัติการซิงค์รายชื่อ RVC-ONE");
       if (!$runs) echo '<p class="text-xs text-gray-400">ยังไม่เคยซิงค์</p>';
@@ -736,6 +789,7 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
         echo '</tbody></table>';
       }
       card_close();
+      }
     });
     break;
 
