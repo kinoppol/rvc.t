@@ -180,9 +180,56 @@ class Security
     @file_put_contents(self::throttleDir() . "/" . hash("sha256", $key) . ".json", json_encode($list), LOCK_EX);
   }
 
+  /**
+   * IP ของผู้ใช้จริง: เครื่องนี้อยู่หลัง Cloudflare Tunnel (cloudflared ส่งต่อมาจาก IP ภายใน)
+   * เชื่อ header CF-Connecting-IP / X-Forwarded-For เฉพาะเมื่อคำขอมาจาก proxy ที่ไว้ใจได้ —
+   * ค่าเริ่มต้น: loopback และ IP ภายใน (10/8, 172.16/12, 192.168/16, fc00::/7)
+   * กำหนดเองได้ใน config.php: "trusted_proxies" => ["192.168.100.1", "10.0.0.0/8"]
+   */
   static function clientIp(): string
   {
-    return $_SERVER["REMOTE_ADDR"] ?? "0.0.0.0";
+    static $ip = null;
+    if ($ip !== null) return $ip;
+    $remote = (string)($_SERVER["REMOTE_ADDR"] ?? "0.0.0.0");
+    $ip = $remote;
+    if (!self::trustedProxy($remote)) return $ip;
+    $cf = trim((string)($_SERVER["HTTP_CF_CONNECTING_IP"] ?? ""));
+    if ($cf !== "" && filter_var($cf, FILTER_VALIDATE_IP)) return $ip = $cf;
+    // X-Forwarded-For: ไล่จากขวา ข้าม proxy ที่ไว้ใจได้ ตัวแรกที่ไม่ใช่ proxy คือผู้ใช้
+    $xff = array_reverse(array_map("trim", explode(",", (string)($_SERVER["HTTP_X_FORWARDED_FOR"] ?? ""))));
+    foreach ($xff as $h) {
+      if (!filter_var($h, FILTER_VALIDATE_IP)) break;
+      $ip = $h;
+      if (!self::trustedProxy($h)) break;
+    }
+    return $ip;
+  }
+
+  private static function trustedProxy(string $ip): bool
+  {
+    $list = (Database::config() ?? [])["trusted_proxies"] ?? null;
+    if (!is_array($list)) {
+      // ค่าเริ่มต้น: loopback หรือ IP ภายใน
+      return filter_var($ip, FILTER_VALIDATE_IP) !== false
+        && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    }
+    foreach ($list as $cidr) if (self::ipInCidr($ip, (string)$cidr)) return true;
+    return false;
+  }
+
+  private static function ipInCidr(string $ip, string $cidr): bool
+  {
+    [$net, $bits] = array_pad(explode("/", $cidr, 2), 2, null);
+    $a = @inet_pton($ip);
+    $b = @inet_pton($net);
+    if ($a === false || $b === false || strlen($a) !== strlen($b)) return false;
+    $bits = $bits === null ? strlen($a) * 8 : (int)$bits;
+    $bytes = intdiv($bits, 8);
+    if (substr($a, 0, $bytes) !== substr($b, 0, $bytes)) return false;
+    $rem = $bits % 8;
+    if ($rem === 0) return true;
+    $mask = chr((0xFF << (8 - $rem)) & 0xFF);
+    return (($a[$bytes] & $mask) === ($b[$bytes] & $mask));
   }
 
   /** ตรวจ/บันทึกจำนวนครั้งที่เข้าสู่ระบบผิด ใช้ได้ทั้ง controller และหน้า admin */
