@@ -178,7 +178,7 @@ function dashboard_render(int $pending, ?string $why): void
     echo '<div class="dash-tiles">'
       . dash_tile("fa-users", "บุคลากรปฏิบัติงาน", dash_num($t["people"]) . "<small>คน</small>", "", "?p=people_list")
       . dash_tile("fa-right-to-bracket", "เข้าใช้งาน 7 วันล่าสุด", dash_num($t["users7"]) . "<small>คน</small>", dash_num($t["logins7"]) . " ครั้ง", "?p=log")
-      . dash_tile("fa-calendar-xmark", "การขาด/ลา ภาคเรียน " . $edu, dash_num($t["leave_n"]) . "<small>รายการ</small>", "รวม " . dash_num($t["leave_days"]) . " วัน")
+      . dash_tile("fa-calendar-xmark", "ขาด ลา ไปราชการ ภาคเรียน " . $edu, dash_num($t["leave_n"]) . "<small>รายการ</small>", "รวม " . dash_num($t["leave_days"]) . " วัน")
       . dash_tile("fa-file-arrow-up", "ส่งเอกสาร ภาคเรียน " . $edu, dash_num($t["docs_n"]) . "<small>ไฟล์</small>", "จาก " . dash_num($t["docs_people"]) . " คน")
       . dash_tile("fa-user-tie", "รักษาการในตำแหน่ง", $acting ? dash_num(count($acting)) . "<small>คน</small>" : "–", $actingText)
       . '</div>';
@@ -188,13 +188,13 @@ function dashboard_render(int $pending, ?string $why): void
     $loginCols = array_map(fn($x) => ["label" => $x["label"], "tip" => Util::DateThai($x["date"]), "by" => ["เข้าใช้งาน" => $x["value"]]], $logins);
 
     echo '<div class="dash-grid">';
-    echo dash_chart_card("fa-chart-column", "การขาด/ลา รายเดือน", "12 เดือนล่าสุด · จำนวนรายการ",
+    echo dash_chart_card("fa-chart-column", "การขาด ลา ไปราชการ รายเดือน", "12 เดือนล่าสุด · จำนวนรายการ",
       dash_columns($leaveCols, DASH_SERIES, "รายการ")
       . dash_table(array_merge(["เดือน"], array_keys(DASH_SERIES), ["รวม"]), $leaveRows));
     echo dash_chart_card("fa-chart-simple", "ผู้เข้าใช้งานรายวัน", "14 วันล่าสุด · จำนวนคน (ไม่นับซ้ำในวันเดียวกัน)",
       dash_columns($loginCols, ["เข้าใช้งาน" => DASH_ONE], "คน")
       . dash_table(["วันที่", "คน"], array_map(fn($x) => [Util::DateThai($x["date"]), $x["value"]], $logins)));
-    echo dash_chart_card("fa-chart-bar", "การขาด/ลา ตามประเภท", "ภาคเรียน $edu ($semText) · จำนวนรายการ",
+    echo dash_chart_card("fa-chart-bar", "การขาด ลา ไปราชการ ตามประเภท", "ภาคเรียน $edu ($semText) · จำนวนรายการ",
       dash_hbar($byType, "รายการ", fn($it) => $it["label"] . ": " . dash_num($it["value"]) . " รายการ · " . dash_num($it["days"]) . " วัน")
       . ($byType ? dash_table(["ประเภท", "รายการ", "วัน"], array_map(fn($x) => [$x["label"], $x["value"], $x["days"]], $byType)) : ""));
     echo dash_chart_card("fa-file-circle-check", "การส่งเอกสาร ตามรายการ", "ภาคเรียน $edu · จำนวนผู้ส่ง (สูงสุด 8 รายการ)",

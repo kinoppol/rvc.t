@@ -209,7 +209,7 @@ function showLateDetail(row) {
       ${line('อ้างอิง', escHtml(row.detail2 || '-').replace(/\n/g, '<br>'))}
     </div>`
   $.dialog({
-    title: `<span class="text-cyan-800 text-base"><i class="fa-solid fa-file-lines mr-2"></i>รายละเอียดการขาด/ลา</span>`,
+    title: `<span class="text-cyan-800 text-base"><i class="fa-solid fa-file-lines mr-2"></i>รายละเอียดการขาด ลา ไปราชการ</span>`,
     content: content,
     useBootstrap: false,
     boxWidth: 'min(560px, 92vw)',

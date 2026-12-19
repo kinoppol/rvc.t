@@ -3,7 +3,7 @@
 <div class="border border-transparent bg-gray-100 rounded-md text-xs">
   <p class="my-2">
     <a class="link ml-2 hover:text-red-900" href="pages/teacher/people_late.php">
-      <i class="fa-solid fa-calendar-xmark fa-fw mr-1 text-slate-500"></i> วันขาดลา
+      <i class="fa-solid fa-calendar-xmark fa-fw mr-1 text-slate-500"></i> วันขาด ลา ไปราชการ
     </a>
   </p>
   <p class="my-2">

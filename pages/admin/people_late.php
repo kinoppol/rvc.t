@@ -3,7 +3,7 @@
 <div class="flex flex-col justify-center">
   <div class="flex flex-col space-y-8 justify-center items-center">
     <div class="w-full rounded-md shadow-md px-4 py-8 bg-white">
-      <h2 class="text-center text-slate-800">ข้อมูลการขาดลา บุคลากรในแผนก</h2>   
+      <h2 class="text-center text-slate-800">ข้อมูลการขาด ลา และไปราชการ บุคลากรในแผนก</h2>   
       <?php echo Edu::rangeFilterHtml() ?>
       <table id="iTable" class="stripe row-border mx-auto max-w-full text-slate-500 mb-3 text-xs"></table>
     </div>

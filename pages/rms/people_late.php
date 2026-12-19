@@ -2,7 +2,7 @@
 <div class="flex flex-col justify-center">
   <div class="flex flex-col space-y-8 justify-center items-center">
     <div class="w-full rounded-md shadow-md px-4 py-8 bg-white">
-      <h2 class="text-center text-slate-800">วันขาดลา บุคลากร</h2>
+      <h2 class="text-center text-slate-800">วันขาด ลา และไปราชการ บุคลากร</h2>
       <hr
         class="my-6 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
       

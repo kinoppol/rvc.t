@@ -1,7 +1,7 @@
 <div class="flex flex-col justify-center">
   <div class="flex flex-col space-y-8 justify-center items-center">
     <div class="w-full rounded-md shadow-md px-4 py-8 bg-white">
-      <h2 class="text-center text-slate-800">ข้อมูลการขาดลา บุคลากร</h2>
+      <h2 class="text-center text-slate-800">ข้อมูลการขาด ลา และไปราชการ บุคลากร</h2>
       <div id="nodata" class="text-center text-slate-500 hidden mb-3"></div>
 
       <div class="flex flex-col my-4">

@@ -55,7 +55,7 @@ $helper_badge = '<span class="ml-1 rounded bg-cyan-100 text-cyan-800 px-1.5 py-0
         <hr class="my-3 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
         <p class="my-2">
           <a class="link ml-4 hover:text-red-900" href="pages/admin/people_late.php?people_dep_id=<?php echo $systems["system_id"] ?>">
-            <i class="fa-solid fa-calendar-xmark fa-fw mr-1 text-slate-500"></i> ข้อมูลการขาดลา
+            <i class="fa-solid fa-calendar-xmark fa-fw mr-1 text-slate-500"></i> ข้อมูลการขาด ลา ไปราชการ
           </a>
         </p>
         <p class="my-2">
@@ -141,7 +141,7 @@ $helper_badge = '<span class="ml-1 rounded bg-cyan-100 text-cyan-800 px-1.5 py-0
             <a class="link hover:text-red-900" href="pages/personnel/personnel.php"><i class="fa-solid fa-id-card fa-fw mr-1 text-slate-500"></i> ข้อมูลบุคลากร</a>
           </p>
           <p class="my-2">
-            <a class="link hover:text-red-900" href="pages/personnel/people_late.php"><i class="fa-solid fa-calendar-xmark fa-fw mr-1 text-slate-500"></i> ข้อมูลการขาดลา</a>
+            <a class="link hover:text-red-900" href="pages/personnel/people_late.php"><i class="fa-solid fa-calendar-xmark fa-fw mr-1 text-slate-500"></i> ข้อมูลการขาด ลา ไปราชการ</a>
           </p>
           <p class="my-2">
             <a class="link hover:text-red-900" href="pages/personnel/acting.php"><i class="fa-solid fa-user-clock fa-fw mr-1 text-slate-500"></i> รักษาการในตำแหน่งชั่วคราว</a>
