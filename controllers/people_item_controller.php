@@ -110,6 +110,26 @@ switch ($flag) {
 
   // ส่งเอกสารตามหัวข้อสำหรับครู ประจำภาคปัจจุบัน
   // teacher/personnel_item_send.php
+  // การ์ด "สิ่งที่ต้องทำ" หน้าแรกของครู: รายการที่ยังไม่ส่ง พร้อมจำนวนวันถึงกำหนด
+  // pages/home.php
+  case "get_todo":
+    $json = ["success" => false, "data" => []];
+    if (!empty($_SESSION["logged_in"]) && !empty($_SESSION["sess_teacher"]) && !empty($_SESSION["sess_edu_id"])):
+      $res = (new Item())->todo($_SESSION["sess_id"], $_SESSION["sess_edu_id"]);
+      $today = new DateTimeImmutable("today");
+      $json["success"] = true;
+      while ($r = $res->fetch_object()):
+        $days = null;
+        if (!empty($r->date_limit) && $r->date_limit !== "0000-00-00"):
+          $days = (int) $today->diff(new DateTimeImmutable(substr($r->date_limit, 0, 10)))->format("%r%a");
+        endif;
+        $json["data"][] = ["item_id" => (int) $r->item_id, "item" => $r->item, "dep" => $r->people_dep_name,
+          "date_limit" => $days === null ? null : substr($r->date_limit, 0, 10), "days" => $days];
+      endwhile;
+    endif;
+    echo json_encode($json);
+    break;
+
   case "get_item_send":
     $people_id = $_SESSION["sess_id"];
     $edu_id = $_SESSION["sess_edu_id"];

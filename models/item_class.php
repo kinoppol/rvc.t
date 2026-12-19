@@ -86,4 +86,15 @@ class Item
       return false;
     }
   }
+
+  // สิ่งที่ครูยังต้องส่งในภาคเรียนนี้ (ยังไม่ส่ง) เรียงตามกำหนดส่ง ไม่มีกำหนดอยู่ท้าย
+  function todo($people_id, $edu_id)
+  {
+    $sql = "select i.item_id, i.item, i.date_limit, pd.people_dep_name
+      from $this->table i left join people_dep pd on i.people_dep_id = pd.people_dep_id
+      where i.edu_id = ? and i.status = 1
+        and not exists (select 1 from people_item pi where pi.item_id = i.item_id and pi.people_id = ?)
+      order by i.date_limit is null, i.date_limit, i.item";
+    return Database::run($this->link, $sql, [$edu_id, $people_id]);
+  }
 }
