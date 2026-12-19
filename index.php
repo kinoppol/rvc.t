@@ -124,7 +124,7 @@ endif;
       <div id="sidebarBackdrop"></div>
       <script src="assets/js/sidebar.js?v=<?php echo filemtime(__DIR__ . "/assets/js/sidebar.js") ?>"></script>
       <script src="assets/js/menu-groups.js?v=<?php echo filemtime(__DIR__ . "/assets/js/menu-groups.js") ?>"></script>
-      <div id="content" class="w-full h-[calc(100vh-58px)] flex flex-col bg-gray-100 overflow-auto top-64">
+      <div id="content" class="w-full h-[calc(100vh-58px)] flex flex-col bg-gray-100 overflow-auto">
         <div id="main" class="flex flex-col m-5"></div>
       </div>
     </div>

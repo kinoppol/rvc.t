@@ -14,7 +14,7 @@ body.sidebar-collapsed #sidebar { display: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
 
 /* เปลี่ยนหน้าในหน้าหลัก (getPage): หน้าใหม่เตรียมอยู่ด้านหลังสำเนาของหน้าเดิม */
-#content { position: relative; }
+#content { position: relative; top: auto; }
 #main.page-loading { visibility: hidden; position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
 #pageHold { pointer-events: none; }
 #pageProgress { position: fixed; top: 58px; left: 0; height: 3px; width: 0; z-index: 50; opacity: 0;
