@@ -12,7 +12,15 @@
   function attach() {
     const nav = document.querySelector('nav.admin-tabs')
     if (!nav) return
-    const card = firstCard(nav)
+    // ข้อความแจ้งผล (flash) อยู่ระหว่างแท็บกับการ์ด — ย้ายเข้าไปไว้บนสุดของการ์ด แท็บจะได้ต่อกับการ์ดได้
+    const flash = nav.nextElementSibling && nav.nextElementSibling.classList.contains('flash-box') ? nav.nextElementSibling : null
+    if (flash) flash.style.display = 'none'
+    let card = firstCard(nav)
+    if (flash) {
+      flash.style.display = ''
+      if (card) { card.insertBefore(flash, card.firstChild); flash.classList.replace('mb-4', 'mb-3') }
+      card = firstCard(nav)
+    }
     if (!card || card.dataset.tabAttached) return
     const gap = card.getBoundingClientRect().top - nav.getBoundingClientRect().bottom
     if (gap < 0 || gap > 64) return // มีอย่างอื่นคั่น (เช่น ข้อความแจ้งเตือน) — คงระยะเดิม

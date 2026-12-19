@@ -138,7 +138,7 @@ function alert_box(?array $flash): void
   ];
   $icons = ["ok" => "fa-circle-check", "error" => "fa-circle-xmark", "warn" => "fa-triangle-exclamation", "info" => "fa-circle-info"];
   $t = $flash["type"] ?? "info";
-  echo '<div class="border rounded-lg p-3 mb-4 ' . $styles[$t] . '"><i class="fa-solid ' . $icons[$t] . ' mr-2"></i>' . e($flash["message"] ?? "");
+  echo '<div role="status" class="flash-box border rounded-lg p-3 mb-4 ' . $styles[$t] . '"><i class="fa-solid ' . $icons[$t] . ' mr-2"></i>' . e($flash["message"] ?? "");
   if (!empty($flash["detail"])) {
     echo '<details class="mt-2"><summary class="cursor-pointer text-xs">รายละเอียด</summary><pre class="out text-xs mt-2 bg-white/60 p-2 rounded">' . e($flash["detail"]) . '</pre></details>';
   }
