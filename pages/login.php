@@ -31,6 +31,14 @@ $rmsOnlineText = $rmsOnline ? "[ <span class='text-green-500'>RMS Online</span> 
       </div>
     </div>
   </form>
+  <?php if (RvcOne::ssoAvailable()): ?>
+    <div class="mx-auto w-full max-w-xs mt-4">
+      <div class="flex items-center gap-3 text-xs text-gray-400 mb-3"><span class="flex-1 border-t"></span>หรือ<span class="flex-1 border-t"></span></div>
+      <a href="auth/login.php" class="flex items-center justify-center gap-2 w-full whitespace-nowrap border border-cyan-700 text-cyan-800 hover:bg-cyan-50 rounded py-2 px-3">
+        <i class="fa-solid fa-right-to-bracket"></i> ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE
+      </a>
+    </div>
+  <?php endif ?>
   <div class="mt-3 text-center">
     Username (เลขประชาชน) และ Password (เหมือนเข้าระบบ RMS)
   </div>

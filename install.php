@@ -111,11 +111,7 @@ function table_count(mysqli $link, string $db): int
 
 function write_config(array $cfg): bool
 {
-  $php = "<?php\n// สร้างโดย install.php เมื่อ " . date("Y-m-d H:i:s") . "\n// ห้ามเผยแพร่หรือ commit ไฟล์นี้ (อยู่ใน .gitignore)\nreturn " . var_export($cfg, true) . ";\n";
-  $tmp = CONFIG_FILE . ".tmp";
-  if (@file_put_contents($tmp, $php, LOCK_EX) === false) return false;
-  @chmod($tmp, 0640);
-  return @rename($tmp, CONFIG_FILE);
+  return Database::writeConfig($cfg);
 }
 
 function steps_bar(string $current): void
@@ -205,6 +201,7 @@ if ($isPost && $step === "database") {
         $cfg = [
           "db" => $c,
           "rms" => $rms["host"] !== "" ? $rms : null,
+          "oa" => $old["oa"] ?? null,
           "app" => [
             "self_update" => !empty($_POST["self_update"]),
             "installed_at" => $old["app"]["installed_at"] ?? date("Y-m-d H:i:s"),
@@ -245,6 +242,7 @@ if ($isPost && $step === "database") {
         $cfg = [
           "db" => $c,
           "rms" => $rms["host"] !== "" ? $rms : null,
+          "oa" => $old["oa"] ?? null,
           "app" => [
             "self_update" => !empty($_POST["self_update"]),
             "installed_at" => $old["app"]["installed_at"] ?? date("Y-m-d H:i:s"),

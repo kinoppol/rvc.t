@@ -18,6 +18,20 @@ class Database
 		return self::$config ?: null;
 	}
 
+	/** เขียน config.php แบบ atomic (tmp + rename) แล้วล้างค่าที่จำไว้ */
+	static function writeConfig(array $cfg): bool
+	{
+		$file = dirname(__DIR__) . "/config.php";
+		$php = "<?php\n// สร้างโดย teacher@RVC เมื่อ " . date("Y-m-d H:i:s") . "\n// ห้ามเผยแพร่หรือ commit ไฟล์นี้ (อยู่ใน .gitignore)\nreturn " . var_export($cfg, true) . ";\n";
+		$tmp = $file . ".tmp";
+		if (@file_put_contents($tmp, $php, LOCK_EX) === false) return false;
+		@chmod($tmp, 0640);
+		if (!@rename($tmp, $file)) return false;
+		if (function_exists("opcache_invalidate")) @opcache_invalidate($file, true);
+		self::$config = $cfg;
+		return true;
+	}
+
 	static function connect()
 	{
 		if (self::$link instanceof mysqli) {

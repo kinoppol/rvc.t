@@ -17,6 +17,45 @@ class People {
     return $result;
   }
 
+  // ข้อมูลสำหรับเริ่ม session จากรหัสบุคลากร (ใช้ตอนเข้าสู่ระบบผ่าน RVC-ONE ซึ่งไม่มีรหัสผ่าน)
+  function find_for_login($people_id) {
+    [$sql, $params] = ["select p.people_id, p.people_name, p.people_surname, pp.people_stagov_id, sta.people_stagov_name from people p join people_pro pp on p.people_id = pp.people_id left join people_stagov sta on pp.people_stagov_id = sta.people_stagov_id where p.people_id = ? and p.people_exit = 0 limit 1", ["$people_id"]];
+    return Database::run($this->link, $sql, $params ?? []);
+  }
+
+  // ตั้งค่า session หลังเข้าสู่ระบบสำเร็จ (ใช้ร่วมกันระหว่างรหัสผ่านและ RVC-ONE)
+  static function beginSession($data) {
+    $_SESSION["logged_in"] = true;
+    $_SESSION["sess_id"] = $data->people_id;
+    if ($data->people_stagov_id == 1 || $data->people_stagov_id == 2):
+      $_SESSION["sess_boss"] = $data->people_stagov_id;
+      $_SESSION["sess_boss_name"] = $data->people_stagov_name;
+    elseif ($data->people_stagov_id == 12 || $data->people_stagov_id == 70):
+      $_SESSION["sess_employee"] = true;
+    else:
+      $_SESSION["sess_teacher"] = true;
+    endif;
+    $_SESSION["sess_name"] = $data->people_name . " " . $data->people_surname;
+
+    $people_pro = new People_pro();
+    $res_admin = $people_pro->get_admin($data->people_id);
+    if ($res_admin->num_rows > 0):
+      $_SESSION["sess_admin"] = true;
+      $_SESSION["sess_system"] = [];
+      $system = new System();
+      while ($data_admin = $res_admin->fetch_object()):
+        $res_system = $system->get($data_admin->people_dep_id);
+        if ($res_system->num_rows > 0):
+          $data_system = $res_system->fetch_object();
+          array_push($_SESSION["sess_system"], ["system_depgroup_id" => $data_admin->people_depgroup_id, "system_id" => $data_admin->people_dep_id, "system" => $data_admin->people_dep_name, "has_item" => $data_system->has_item, "level" => 1]);
+        else:
+          array_push($_SESSION["sess_system"], ["system_depgroup_id" => $data_admin->people_depgroup_id, "system_id" => $data_admin->people_dep_id, "system" => $data_admin->people_dep_name, "has_item" => 0, "level" => 1]);
+        endif;
+      endwhile;
+    endif;
+    Role::init();
+  }
+
   function get_people() {
     [$sql, $params] = ["select * from $this->table order by typebud_id asc", []];
     // echo $sql;

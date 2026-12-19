@@ -10,4 +10,4 @@ Options -Indexes
 </FilesMatch>
 
 # โฟลเดอร์ที่ห้ามเปิดจากเว็บ (มี .htaccess ของตัวเองด้วย เผื่อ RedirectMatch ใช้ไม่ได้)
-RedirectMatch 404 (?i)(^|/)(\.git|documents|database|migrations|install|logs|node_modules|ai|ai2|models|src)(/|$)
+RedirectMatch 404 (?i)(^|/)(\.git|documents|database|migrations|install|logs|node_modules|ai|ai2|models|src|cli)(/|$)

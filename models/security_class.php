@@ -37,7 +37,7 @@ class Security
 
   static function startSession(): void
   {
-    if (session_status() === PHP_SESSION_ACTIVE) return;
+    if (session_status() === PHP_SESSION_ACTIVE || PHP_SAPI === "cli") return;
     $secure = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
       || (($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "") === "https");
     ini_set("session.use_strict_mode", "1");

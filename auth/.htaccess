@@ -1,0 +1,7 @@
+Require all denied
+<Files "login.php">
+  Require all granted
+</Files>
+<Files "callback.php">
+  Require all granted
+</Files>

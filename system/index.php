@@ -35,6 +35,7 @@ function sidebar(string $active): string
     ["migrations", "fa-database", "Migrations ฐานข้อมูล"],
     ["update", "fa-cloud-arrow-down", "อัปเดตระบบ"],
     ["backup", "fa-box-archive", "สำรอง / ย้ายข้อมูล"],
+    ["rvcone", "fa-id-badge", "RVC-ONE (SSO / ซิงค์รายชื่อ)"],
     ["admins", "fa-user-shield", "บัญชีผู้ดูแลระบบ"],
     ["log", "fa-clock-rotate-left", "ประวัติการดำเนินการ"],
   ];
@@ -173,6 +174,57 @@ if ($isPost) {
       elseif ($mig && !$mig["ok"]) flash("warn", "อัปเดตโค้ดเป็น {$r["after"]} แล้ว แต่ migration {$mig["failed"]} ไม่สำเร็จ", $mig["error"]);
       else flash("ok", "อัปเดตจาก {$r["before"]} เป็น {$r["after"]} สำเร็จ" . ($mig["ran"] ? " และรัน migration " . count($mig["ran"]) . " รายการ" : ""), $r["output"]);
       go("update");
+
+    case "rvcone_save":
+      $cfg = Database::config() ?? [];
+      $old = $cfg["oa"] ?? [];
+      $base = rtrim(trim((string)($_POST["base"] ?? "")), "/");
+      $redirect = trim((string)($_POST["redirect_uri"] ?? ""));
+      $clientId = trim((string)($_POST["client_id"] ?? ""));
+      if (!preg_match('#^https?://[^\s]+$#', $base) || !preg_match('#^https?://[^\s]+$#', $redirect) || !preg_match('/^[A-Za-z0-9_.-]{1,64}$/', $clientId)) {
+        flash("error", "ข้อมูลไม่ถูกต้อง", "ตรวจรูปแบบ URL และ client_id");
+        go("rvcone");
+      }
+      $secret = (string)($_POST["client_secret"] ?? "");
+      $cfg["oa"] = [
+        "base" => $base,
+        "client_id" => $clientId,
+        "client_secret" => $secret !== "" ? $secret : (string)($old["client_secret"] ?? ""),
+        "redirect_uri" => $redirect,
+        "sso_enabled" => !empty($_POST["sso_enabled"]),
+        "sync_types" => in_array($_POST["sync_types"] ?? "", ["all", "staff", "student"], true) ? $_POST["sync_types"] : "all",
+      ];
+      if (!empty($_POST["clear_secret"])) $cfg["oa"]["client_secret"] = "";
+      if (!Database::writeConfig($cfg)) {
+        flash("error", "บันทึกไม่สำเร็จ", "เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนไฟล์");
+        go("rvcone");
+      }
+      AppAdmin::audit("rvcone_save", "ok", ["base" => $base, "client_id" => $clientId, "secret_changed" => $secret !== "" || !empty($_POST["clear_secret"]),
+        "sso_enabled" => $cfg["oa"]["sso_enabled"], "sync_types" => $cfg["oa"]["sync_types"]]);
+      flash("ok", "บันทึกการตั้งค่า RVC-ONE แล้ว");
+      go("rvcone");
+
+    case "rvcone_test":
+      $r = RvcOne::request("GET", "/api/users.php", ["type" => RvcOne::settings()["sync_types"], "limit" => 1], 15);
+      $j = $r["json"];
+      if ($r["status"] === 200 && ($j["ok"] ?? false)) {
+        flash("ok", "เชื่อมต่อ RVC-ONE สำเร็จ", "ประเภทที่ได้รับอนุญาต: " . implode(", ", (array)($j["types"] ?? [])) . " · เวลาเซิร์ฟเวอร์: " . ($j["server_time"] ?? "-"));
+      } else {
+        flash("error", "เชื่อมต่อ RVC-ONE ไม่สำเร็จ", "HTTP {$r["status"]} " . (is_array($j) ? trim(($j["error"] ?? "") . " " . ($j["message"] ?? "")) : ($r["error"] ?? "")));
+      }
+      AppAdmin::audit("rvcone_test", $r["status"] === 200 ? "ok" : "fail", "HTTP " . $r["status"]);
+      go("rvcone");
+
+    case "rvcone_sync":
+      session_write_close();
+      $full = !empty($_POST["full"]);
+      $st = (new OaSync())->run($full, $actor);
+      session_start();
+      AppAdmin::audit("rvcone_sync", $st["ok"] ? "ok" : "fail", $st);
+      $msg = ($st["mode"] === "full" ? "ซิงค์ทั้งหมด" : "ซิงค์เฉพาะที่เปลี่ยน") . ": รับ {$st["received"]} คน · เพิ่ม {$st["inserted"]} · อัปเดต {$st["updated"]} · ระงับ {$st["suspended"]} · เชื่อมกับบุคลากรใหม่ {$st["linked"]}";
+      if ($st["ok"]) flash("ok", $msg, "since รอบถัดไป: " . $st["server_time"]);
+      else flash("error", "ซิงค์ไม่สำเร็จ — ยังไม่ขยับ since", ($st["error"] ?? "") . "\n" . $msg);
+      go("rvcone");
 
     case "backup_export":
       @set_time_limit(0);
@@ -404,6 +456,94 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
           . '<span class="' . ($h["result"] === "ok" ? "text-emerald-700" : "text-red-700") . '">' . ($h["result"] === "ok" ? "สำเร็จ" : "ไม่สำเร็จ") . '</span> · '
           . e($h["created_at"]) . ' · ' . e($h["actor"]) . (isset($upd["before"]) ? ' · <span class="font-mono">' . e($upd["before"]) . ' → ' . e($upd["after"]) . '</span>' : '')
           . '</summary><pre class="out mt-2 bg-gray-50 p-2 rounded">' . e(trim(($upd["output"] ?? "") . "\n" . ($upd["hint"] ?? ""))) . '</pre></details>';
+      }
+      card_close();
+    });
+    break;
+
+  case "rvcone":
+    page("RVC-ONE (SSO / ซิงค์รายชื่อ)", "rvcone", function () {
+      $s = RvcOne::settings();
+      $sync = new OaSync();
+      $sum = $sync->summary();
+      $since = $sync->getSetting(OaSync::sinceKey($s["sync_types"]));
+      $scheme = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") || (($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "") === "https") ? "https" : "http";
+      $appBase = $scheme . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . rtrim(str_replace("\\", "/", dirname(dirname($_SERVER["SCRIPT_NAME"]))), "/") . "/";
+      $startUrl = $appBase . "auth/login.php";
+      $cbUrl = $appBase . "auth/callback.php";
+
+      card_open("fa-id-badge", "สถานะ");
+      $ok = '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>';
+      $no = '<i class="fa-solid fa-circle-xmark text-red-600 mr-1"></i>';
+      echo '<table class="w-full text-xs text-slate-600"><tbody>';
+      $rowf = fn($k, $v) => print('<tr class="border-b border-gray-100"><td class="py-2 w-56 text-gray-500">' . e($k) . '</td><td>' . $v . '</td></tr>');
+      $rowf("client_secret", $s["client_secret"] !== "" ? $ok . "ตั้งค่าแล้ว (" . ($s["secret_source"] === "env" ? "จาก env OA_CLIENT_SECRET" : "ใน config.php") . ")" : $no . "ยังไม่ได้ตั้งค่า");
+      $rowf("เข้าสู่ระบบผ่าน RVC-ONE", RvcOne::ssoAvailable() ? $ok . "เปิดใช้" : $no . "ปิดอยู่");
+      $rowf("URL เริ่ม SSO ของแอป", '<code class="select-all">' . e($startUrl) . '</code> <span class="text-gray-400">— กรอกที่หน้าแก้ไขแอปใน RVC-ONE</span>');
+      $rowf("redirect_uri ที่ตั้งไว้", '<code>' . e($s["redirect_uri"]) . '</code>' . ($s["redirect_uri"] !== $cbUrl ? ' <span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไม่ตรงกับ URL ของเครื่องนี้ (' . e($cbUrl) . ')</span>' : ""));
+      $rowf("ซิงค์ล่าสุดถึง (since)", $since ? e($since) : '<span class="text-gray-400">ยังไม่เคยซิงค์ — รอบแรกจะดึงทั้งหมด</span>');
+      $rowf("รายชื่อจาก RVC-ONE", "ครูและบุคลากร " . number_format($sum["staff"] ?? 0) . " · นักเรียนนักศึกษา " . number_format($sum["student"] ?? 0)
+        . " · ระงับ " . number_format($sum["suspended"] ?? 0));
+      $rowf("เชื่อมกับข้อมูลบุคลากร", number_format($sum["linked"] ?? 0) . " คน" . (($sum["unlinked"] ?? 0) ? ' · <span class="text-amber-700">ยังไม่พบในระบบ ' . number_format($sum["unlinked"]) . " คน</span>" : ""));
+      echo '</tbody></table>';
+      echo '<div class="mt-4 flex flex-wrap gap-2">';
+      echo '<form method="post" action="?p=rvcone_sync" data-busy-overlay="กำลังซิงค์รายชื่อ">' . Security::csrfField() . '<button class="' . BTN_PRIMARY . '"' . (RvcOne::configured() ? "" : " disabled") . '><i class="fa-solid fa-rotate"></i> ซิงค์เฉพาะที่เปลี่ยน</button></form>';
+      echo '<form method="post" action="?p=rvcone_sync" data-busy-overlay="กำลังซิงค์รายชื่อทั้งหมด">' . Security::csrfField() . '<input type="hidden" name="full" value="1"><button class="' . BTN_GRAY . '"' . (RvcOne::configured() ? "" : " disabled") . ' data-confirm-click="ดึงรายชื่อทั้งหมดจาก RVC-ONE ใหม่?"><i class="fa-solid fa-arrows-rotate"></i> ซิงค์ทั้งหมดใหม่</button></form>';
+      echo '<form method="post" action="?p=rvcone_test">' . Security::csrfField() . '<button class="' . BTN_GRAY . '"' . (RvcOne::configured() ? "" : " disabled") . '><i class="fa-solid fa-plug"></i> ทดสอบการเชื่อมต่อ</button></form>';
+      echo '</div>';
+      card_close();
+
+      card_open("fa-gear", "ตั้งค่าการเชื่อมต่อ");
+      ?>
+      <form method="post" action="?p=rvcone_save" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <?= Security::csrfField() ?>
+        <label>RVC-ONE base URL<input name="base" class="<?= INPUT ?> mt-1" value="<?= e($s["base"]) ?>" required></label>
+        <label>client_id<input name="client_id" class="<?= INPUT ?> mt-1" value="<?= e($s["client_id"]) ?>" required></label>
+        <label>client_secret <span class="text-gray-400">(เว้นว่าง = ใช้ค่าเดิม<?= $s["secret_source"] === "env" ? " · ตอนนี้ใช้ค่าจาก env ซึ่งมีผลก่อน" : "" ?>)</span>
+          <input name="client_secret" type="password" autocomplete="new-password" class="<?= INPUT ?> mt-1" placeholder="<?= $s["client_secret"] !== "" ? "••••••••" : "" ?>"></label>
+        <label>redirect_uri <span class="text-gray-400">(ต้องตรงกับที่ลงทะเบียนไว้ทุกตัวอักษร)</span><input name="redirect_uri" class="<?= INPUT ?> mt-1" value="<?= e($s["redirect_uri"]) ?>" required></label>
+        <label>ประเภทผู้ใช้ที่ซิงค์
+          <select name="sync_types" class="<?= INPUT ?> mt-1 bg-white">
+            <?php foreach (["all" => "ทุกประเภทที่ได้รับอนุญาต", "staff" => "ครูและบุคลากร", "student" => "นักเรียนนักศึกษา"] as $k => $l): ?>
+              <option value="<?= $k ?>" <?= $s["sync_types"] === $k ? "selected" : "" ?>><?= e($l) ?></option>
+            <?php endforeach ?>
+          </select></label>
+        <div class="flex flex-col justify-end gap-2">
+          <label class="flex items-center gap-2"><input type="checkbox" name="sso_enabled" value="1" <?= $s["sso_enabled"] ? "checked" : "" ?>> เปิดปุ่ม “ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE”</label>
+          <?php if ($s["secret_source"] === "config"): ?><label class="flex items-center gap-2 text-red-700"><input type="checkbox" name="clear_secret" value="1"> ลบ client_secret ที่บันทึกไว้</label><?php endif ?>
+        </div>
+        <div class="md:col-span-2"><button class="<?= BTN_GREEN ?>"><i class="fa-solid fa-floppy-disk"></i> บันทึก</button></div>
+      </form>
+      <p class="text-xs text-gray-500 mt-3">ซิงค์อัตโนมัติด้วย cron (ทุก 30 นาที) — ไฟล์ cli ใช้จากบรรทัดคำสั่งเท่านั้น:</p>
+      <pre class="bg-gray-800 text-gray-100 rounded p-2 text-xs overflow-x-auto select-all">*/30 * * * * www-data php <?= e(dirname(__DIR__)) ?>/cli/oa_sync.php</pre>
+      <p class="text-xs text-gray-500 mt-1">ซิงค์ทั้งหมดใหม่ด้วยมือ: <code>sudo -u www-data php <?= e(dirname(__DIR__)) ?>/cli/oa_sync.php --full</code></p>
+      <?php
+      card_close();
+
+      $unl = $sync->unlinkedStaff(50);
+      if ($unl) {
+        card_open("fa-user-slash", "ครูและบุคลากรใน RVC-ONE ที่ยังไม่พบในข้อมูลบุคลากร (เข้าสู่ระบบผ่าน RVC-ONE ไม่ได้)");
+        echo '<p class="text-xs text-gray-500 mb-2">จับคู่ด้วยเลขประจำตัวประชาชน หรือชื่อ-นามสกุลที่ตรงกันเพียงคนเดียว — ถ้า RVC-ONE ไม่ได้เปิดสิทธิ์ส่ง national_id ให้แอปนี้ ให้ขอผู้ดูแล RVC-ONE เปิดเพิ่ม</p>';
+        echo '<table class="w-full text-xs text-slate-600"><thead><tr class="text-left border-b"><th class="py-1">id</th><th>ชื่อ</th><th>แผนก</th><th>เลขประชาชน</th></tr></thead><tbody>';
+        foreach ($unl as $u) {
+          echo '<tr class="border-b border-gray-100"><td class="py-1">' . (int)$u["oa_user_id"] . '</td><td>' . e($u["first_name"] . " " . $u["last_name"]) . '</td><td>' . e($u["department"]) . '</td><td>' . ($u["national_id"] ? e(substr($u["national_id"], 0, 4) . "•••••••" . substr($u["national_id"], -2)) : '<span class="text-gray-400">ไม่ได้รับ</span>') . '</td></tr>';
+        }
+        echo '</tbody></table>';
+        card_close();
+      }
+
+      $runs = $sync->runs(15);
+      card_open("fa-clock-rotate-left", "ประวัติการซิงค์");
+      if (!$runs) echo '<p class="text-xs text-gray-400">ยังไม่เคยซิงค์</p>';
+      else {
+        echo '<table class="w-full text-xs text-slate-600"><thead><tr class="text-left border-b"><th class="py-1">เริ่ม</th><th>แบบ</th><th>ผล</th><th>หน้า</th><th>รับ</th><th>เพิ่ม</th><th>อัปเดต</th><th>ระงับ</th><th>เชื่อม</th><th>โดย</th></tr></thead><tbody>';
+        foreach ($runs as $r) {
+          $st = $r["status"] === "ok" ? '<span class="text-emerald-700">สำเร็จ</span>' : ($r["status"] === "running" ? '<span class="text-amber-700">กำลังทำ</span>' : '<span class="text-red-700" title="' . e($r["error"]) . '">ล้มเหลว</span>');
+          echo '<tr class="border-b border-gray-100"><td class="py-1 whitespace-nowrap">' . e($r["started_at"]) . '</td><td>' . ($r["mode"] === "full" ? "ทั้งหมด" : "ที่เปลี่ยน") . '</td><td>' . $st . '</td><td>' . (int)$r["pages"] . '</td><td>' . (int)$r["received"]
+            . '</td><td>' . (int)$r["inserted"] . '</td><td>' . (int)$r["updated"] . '</td><td>' . (int)$r["suspended"] . '</td><td>' . (int)$r["linked"] . '</td><td>' . e($r["actor"]) . '</td></tr>';
+          if ($r["status"] === "fail" && $r["error"]) echo '<tr><td></td><td colspan="9" class="text-red-700 pb-1">' . e($r["error"]) . '</td></tr>';
+        }
+        echo '</tbody></table>';
       }
       card_close();
     });
