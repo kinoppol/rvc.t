@@ -20,6 +20,7 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/x-icon" href="<?= e($base) ?>images/t.png">
   <title><?= e($title) ?> - teacher@RVC</title>
+  <link rel="stylesheet" href="<?= e($base) ?>assets/css/shell.css?v=<?= @filemtime(__DIR__ . "/../assets/css/shell.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/output.css?v=<?= @filemtime(__DIR__ . "/../assets/css/output.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/fontawesome.min.css">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/solid.min.css">
@@ -51,33 +52,46 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
 </head>
 <body class="bg-gray">
   <main class="text-sm">
-    <header class="w-full">
+    <!-- หัวหน้าเว็บและเมนูด้านข้างแบบเดียวกับหน้าหลัก (index.php) -->
+    <header class="w-full sticky top-0 z-30 shadow">
       <nav class="flex text-white bg-gradient-to-r from-gray-700 to-cyan-700">
         <div class="flex items-center p-3">
-          <a href="<?= e($base) ?>" class="inline-flex items-center justify-center rounded text-sm text-white h-8 w-8" title="กลับหน้าหลัก">
-            <i class="fa-solid fa-house"></i>
-          </a>
+          <?php if ($sidebar !== ""): ?>
+            <button id="btnHamburger" type="button" aria-label="เปิด/ปิดเมนู" aria-controls="sidebar" aria-expanded="true"
+              class="inline-flex items-center justify-center rounded-md text-base text-white h-9 w-9 hover:bg-white/15 active:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 transition-colors">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+          <?php else: ?>
+            <a href="<?= e($base) ?>" class="inline-flex items-center justify-center rounded-md text-base text-white h-9 w-9 hover:bg-white/15" title="กลับหน้าหลัก">
+              <i class="fa-solid fa-house"></i>
+            </a>
+          <?php endif ?>
         </div>
-        <div class="text-base flex items-center">Teacher@RVC <span class="mx-2 opacity-60">›</span> <?= e($title) ?></div>
-        <div class="flex flex-1 items-center justify-end px-4 text-xs">
+        <div class="text-base flex items-center"><a href="<?= e($base) ?>" class="hover:text-yellow-200">Teacher@RVC</a><span class="hidden sm:inline"><span class="mx-2 opacity-60">›</span><?= e($title) ?></span></div>
+        <div class="flex flex-1 items-center justify-end px-4">
           <?php if ($user !== null): ?>
-            <i class="fas fa-user-gear mr-2"></i><?= e($user) ?>
-            <?php if ($logoutAction): ?>
-              <form method="post" action="<?= e($logoutAction) ?>" class="inline ml-4">
-                <?= Security::csrfField() ?>
-                <button class="hover:text-yellow-200" title="ออกจากระบบ"><i class="fa-solid fa-2x fa-right-from-bracket"></i></button>
-              </form>
-            <?php endif ?>
+            <div class="flex items-center h-full ml-4 text-xs">
+              <i class="fas fa-user mr-2"></i><?= e($user) ?>
+              <?php if ($logoutAction): ?>
+                <form method="post" action="<?= e($logoutAction) ?>" class="inline ml-4">
+                  <?= Security::csrfField() ?>
+                  <button class="hover:text-yellow-200" title="ออกจากระบบ"><i class="fa-solid fa-2x fa-right-from-bracket"></i></button>
+                </form>
+              <?php endif ?>
+            </div>
           <?php endif ?>
         </div>
       </nav>
     </header>
     <div class="flex">
       <?php if ($sidebar !== ""): ?>
-        <aside id="sidebar" class="min-h-[calc(100vh-58px)] w-72 shrink-0 bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs hidden md:block">
+        <aside id="sidebar"
+          class="min-h-full w-72 shrink-0 h-[calc(100vh-58px)] overflow-y-auto sticky top-[58px] bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs">
           <?= $sidebar ?>
         </aside>
-      <script src="<?= e($base) ?>assets/js/menu-groups.js?v=<?= @filemtime(__DIR__ . "/../assets/js/menu-groups.js") ?>"></script>
+        <div id="sidebarBackdrop"></div>
+        <script src="<?= e($base) ?>assets/js/sidebar.js?v=<?= @filemtime(__DIR__ . "/../assets/js/sidebar.js") ?>"></script>
+        <script src="<?= e($base) ?>assets/js/menu-groups.js?v=<?= @filemtime(__DIR__ . "/../assets/js/menu-groups.js") ?>"></script>
       <?php endif ?>
       <div class="w-full min-h-[calc(100vh-58px)] flex flex-col bg-gray-100">
         <div class="flex flex-col m-5">

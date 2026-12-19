@@ -15,6 +15,7 @@ endif;
   <link rel="icon" type="image/x-icon" href="images/t.png">
   <meta name="csrf-token" content="<?php echo htmlspecialchars(Security::csrfToken()) ?>">
   <title>teacher@RVC</title>
+  <link rel="stylesheet" href="assets/css/shell.css?v=<?php echo filemtime(__DIR__ . "/assets/css/shell.css") ?>">
   <link rel="stylesheet" href="assets/css/output.css?v=<?php echo filemtime(__DIR__ . "/assets/css/output.css") ?>">
   <link rel="stylesheet" href="assets/css/fontawesome.min.css">
   <link rel="stylesheet" href="assets/css/solid.min.css">
@@ -25,15 +26,6 @@ endif;
   <link rel="stylesheet" href="assets/css/sarabun.css">
   <style>
     table.sk-loading td.dt-empty, table.sk-loading td.dataTables_empty { display: none; }
-    /* เมนูด้านข้าง: จอใหญ่ = แถบด้านซ้ายพับเก็บได้, จอเล็ก = ลิ้นชักเลื่อนทับเนื้อหา */
-    #sidebarBackdrop { display: none; }
-    body.sidebar-collapsed #sidebar { display: none; }
-    @media (max-width: 767.98px) {
-      #sidebar { position: fixed; left: 0; top: 58px; z-index: 40; transform: translateX(-100%); transition: transform .2s ease; }
-      body.sidebar-open #sidebar { transform: none; box-shadow: 0 10px 25px rgba(0, 0, 0, .25); }
-      body.sidebar-collapsed #sidebar { display: block; }
-      body.sidebar-open #sidebarBackdrop { display: block; position: fixed; inset: 58px 0 0 0; z-index: 35; background: rgba(0, 0, 0, .35); }
-    }
   </style>
 </head>
 
@@ -84,11 +76,7 @@ endif;
     <div class="flex top-64">
       <aside id="sidebar"
         class="min-h-full w-72 shrink-0 h-[calc(100vh-58px)] overflow-y-auto sticky top-[58px] bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs">
-        <div class="mb-2 text-center text-gray-800 border-gray-900">
-          <p><i class="fa-solid fa-calendar-days mr-2 text-red-900"></i>ภาคเรียน <?php echo $_SESSION['sess_edu'] ?></p>
-          <p><i class="fa-solid fa-coins mr-2 text-red-900"></i>งปม. <?php echo $_SESSION['sess_budget'] ?></p>
-          <!-- <p class="my-2"><a class="link ml-4 hover:text-red-900 cursor-pointer" href="pages/session.php"><i class="fa-solid fa-bug fa-fw mr-1 text-slate-500"></i> SESSION</a></p> -->
-        </div>
+        <?php require "pages/sidebar_top.php" ?>
 
         <?php if (!isset($_SESSION["logged_in"])): ?>
           <hr class="my-3 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
@@ -129,9 +117,10 @@ endif;
         <?php endif ?>
 
       </aside>
-      <script src="assets/js/menu-groups.js?v=<?php echo filemtime(__DIR__ . "/assets/js/menu-groups.js") ?>"></script>
 
       <div id="sidebarBackdrop"></div>
+      <script src="assets/js/sidebar.js?v=<?php echo filemtime(__DIR__ . "/assets/js/sidebar.js") ?>"></script>
+      <script src="assets/js/menu-groups.js?v=<?php echo filemtime(__DIR__ . "/assets/js/menu-groups.js") ?>"></script>
       <div id="content" class="w-full h-[calc(100vh-58px)] flex flex-col bg-gray-100 overflow-auto top-64">
         <div id="main" class="flex flex-col m-5"></div>
       </div>
@@ -165,31 +154,6 @@ endif;
     return $('#sizer').find('div:visible').data('size')
   }
 
-  // เมนูด้านข้าง
-  const mqMobile = window.matchMedia('(max-width: 767.98px)')
-  function isMobile() { return mqMobile.matches }
-  function sidebarShown() {
-    return isMobile() ? document.body.classList.contains('sidebar-open') : !document.body.classList.contains('sidebar-collapsed')
-  }
-  function syncHamburger() {
-    const b = document.getElementById('btnHamburger')
-    if (b) b.setAttribute('aria-expanded', sidebarShown() ? 'true' : 'false')
-  }
-  function setSidebar(show) {
-    if (isMobile()) {
-      document.body.classList.toggle('sidebar-open', show)
-    } else {
-      document.body.classList.toggle('sidebar-collapsed', !show)
-      try { localStorage.setItem('sidebarCollapsed', show ? '0' : '1') } catch (e) {}
-    }
-    syncHamburger()
-    if (show) setTimeout(MenuGroups.init, 0)
-  }
-  try { if (localStorage.getItem('sidebarCollapsed') === '1') document.body.classList.add('sidebar-collapsed') } catch (e) {}
-  mqMobile.addEventListener('change', function() { document.body.classList.remove('sidebar-open'); syncHamburger() })
-  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && isMobile() && sidebarShown()) setSidebar(false) })
-
-
   $().ready(function() {
     <?php if (isset($_SESSION["logged_in"]) && !empty($_SESSION["sess_assessor_type"])): ?>
       getPage("pages/assessor/home.php")
@@ -218,8 +182,5 @@ endif;
     let title = "Teacher@RVC"
     $("#title").text(title)
 
-    $('#btnHamburger').on('click', function() { setSidebar(!sidebarShown()) })
-    $('#sidebarBackdrop').on('click', function() { setSidebar(false) })
-    syncHamburger()
   })
 </script>

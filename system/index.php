@@ -67,6 +67,10 @@ function sidebar(string $active): string
   $cwd = getcwd();
   chdir(__DIR__ . "/.."); // ไฟล์เมนูใช้ path จากโฟลเดอร์หลัก
   ob_start();
+  if (!isset($_SESSION["sess_edu_id"])) {
+    try { require "bootstrap.php"; } catch (Throwable $e) {} // ภาคเรียน/ปีงบปัจจุบัน (เหมือน index.php)
+  }
+  include "pages/sidebar_top.php";
   if (!empty($_SESSION["logged_in"])) {
     if (isset($_SESSION["sess_boss"])) include "pages/menu_boss.php";
     if (isset($_SESSION["sess_teacher"])) include "pages/menu_teacher.php";
