@@ -78,13 +78,13 @@ endif;
         <div class="mb-2 text-center text-gray-800 border-gray-900">
           <p><i class="fa-solid fa-calendar-days mr-2 text-red-900"></i>ภาคเรียน <?php echo $_SESSION['sess_edu'] ?></p>
           <p><i class="fa-solid fa-coins mr-2 text-red-900"></i>งปม. <?php echo $_SESSION['sess_budget'] ?></p>
-          <!-- <p class="my-2"><a class="link ml-4 hover:text-red-900 cursor-pointer" href="pages/session.php"><i class="fa-solid fa-angle-right mr-1 text-slate-400"></i> SESSION</a></p> -->
+          <!-- <p class="my-2"><a class="link ml-4 hover:text-red-900 cursor-pointer" href="pages/session.php"><i class="fa-solid fa-bug fa-fw mr-1 text-slate-500"></i> SESSION</a></p> -->
         </div>
 
         <?php if (!isset($_SESSION["logged_in"])): ?>
           <hr class="my-3 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
           <div class="mt-1 text-gray-600">
-            <p class="my-2"><a class="link ml-4 hover:text-red-900 cursor-pointer" href="pages/manual.php"><i class="fa-solid fa-angle-right mr-1 text-slate-400"></i> คู่มือใช้งานสำหรับครู</a></p>
+            <p class="my-2"><a class="link ml-4 hover:text-red-900 cursor-pointer" href="pages/manual.php"><i class="fa-solid fa-book fa-fw mr-1 text-slate-500"></i> คู่มือใช้งานสำหรับครู</a></p>
           </div>
         <?php endif ?>
 
@@ -175,12 +175,17 @@ endif;
       if (!body || !body.classList.contains('bg-gray-100')) return
       // หัวข้อว่าง (ระบบที่ไม่มีชื่อ) ให้รวมเข้ากับกลุ่มก่อนหน้า
       if (head.textContent.trim() === '' && groups.length) {
-        groups[groups.length - 1].body.push(head, body)
+        head.style.display = 'none'
+        body.classList.add('mt-3')
+        groups[groups.length - 1].body.push(body)
         return
       }
       head.classList.add('menu-group-head', 'cursor-pointer', 'select-none', 'flex', 'items-center', 'justify-between', 'pr-2')
       head.setAttribute('role', 'button')
       head.setAttribute('tabindex', '0')
+      const label = document.createElement('span')
+      while (head.firstChild) label.appendChild(head.firstChild)
+      head.appendChild(label)
       head.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform"></i>')
       groups.push({ head: head, body: [body] })
     })
