@@ -2,11 +2,25 @@
 
 <?php
 //$rmsOnline = Util::isRMSAvailible();
-$rmsOnline = Util::isRMSAvailible();
+$passwordLogin = RvcOne::passwordLoginAllowed();
+$rmsOnline = $passwordLogin ? Util::isRMSAvailible() : false;
 $rmsOnlineText = $rmsOnline ? "[ <span class='text-green-500'>RMS Online</span> ]" : "[ <span class='text-red-600'>RMS Offline</span> ]";
 ?>
 
 <div class="bg-white shadow-md rounded px-8 pt-8 pb-8 my-4 flex flex-col w-full md:w-1/2 mx-auto">
+  <?php if (!$passwordLogin): ?>
+    <div class="mx-auto w-full max-w-xs text-center">
+      <i class="fa-solid fa-circle-user fa-3x text-cyan-800"></i>
+      <p class="mt-3 mb-5 text-sm text-gray-600">ลงชื่อเข้าใช้ด้วยบัญชี RVC-ONE ของวิทยาลัย</p>
+      <a href="auth/login.php" class="flex items-center justify-center gap-2 w-full whitespace-nowrap bg-cyan-700 hover:bg-cyan-800 text-white rounded py-2 px-3">
+        <i class="fa-solid fa-right-to-bracket"></i> ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE
+      </a>
+      <a href="system/?p=login" class="inline-block mt-6 text-xs text-gray-500 hover:text-cyan-800 hover:underline">
+        <i class="fa-solid fa-user-shield mr-1"></i>ผู้ดูแลระบบ: ลงชื่อเข้าใช้ด้วยชื่อผู้ใช้และรหัสผ่าน
+      </a>
+    </div>
+  </div>
+  <?php return; endif ?>
   <form id="fLogin" class="mx-auto w-full md:w-1/2">
     <div class="mb-4 text-center">
       <label class="block text-grey-darker text-sm font-bold mb-2" for="username">

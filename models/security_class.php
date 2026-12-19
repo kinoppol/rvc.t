@@ -18,6 +18,9 @@ class Security
   /** action เข้าสู่ระบบ (จำกัดจำนวนครั้งที่ผิด) */
   const LOGIN_FLAGS = ["login"];
 
+  /** controller ที่ครูและบุคลากรใช้ลงชื่อเข้าใช้ด้วยรหัสผ่าน (ปิดในโหมด "RVC-ONE เท่านั้น") */
+  const STAFF_PASSWORD_LOGIN = ["people_controller", "personnel_controller", "rms_controller"];
+
   /** action ที่เปลี่ยนแปลงข้อมูล: ต้องมี CSRF token */
   const WRITE_FLAGS = ["save", "delete", "chStatus", "toggle", "ch_stepUp", "ch_stepDown",
     "importPeople", "importPeoplePro", "importStudentGroup", "saveBackup"];
@@ -131,6 +134,9 @@ class Security
     $public = in_array($flag, self::PUBLIC_FLAGS[$controller] ?? [], true);
 
     if (in_array($flag, self::LOGIN_FLAGS, true) && $public) {
+      if (in_array($controller, self::STAFF_PASSWORD_LOGIN, true) && !RvcOne::passwordLoginAllowed()) {
+        self::deny(403, "ระบบเปิดให้ลงชื่อเข้าใช้ผ่าน RVC-ONE เท่านั้น", ["sso_only" => true]);
+      }
       self::throttleLogin($controller);
       return;
     }

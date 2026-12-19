@@ -11,6 +11,16 @@ $p = (string)($_GET["p"] ?? "home");
 $isPost = $_SERVER["REQUEST_METHOD"] === "POST";
 
 
+/** เหตุที่ยังเปิดโหมด "RVC-ONE เท่านั้น" ไม่ได้ (null = เปิดได้) */
+function rvcone_sso_only_blocker(): ?string
+{
+  if (!RvcOne::configured()) return "ยังตั้งค่าการเชื่อมต่อ RVC-ONE ไม่ครบ (client_secret)";
+  if (!RvcOne::ssoAvailable()) return "ยังไม่ได้เปิดปุ่ม “ลงชื่อเข้าใช้ผ่านระบบ RVC-ONE”";
+  if (RvcOne::settings()["redirect_uri"] !== rvcone_app_base() . "auth/callback.php") return "redirect_uri ยังไม่ตรงกับ URL ของเครื่องนี้";
+  if ((new AppAdmin())->count() < 1) return "ต้องมีบัญชีผู้ดูแลระบบ (ชื่อผู้ใช้/รหัสผ่าน) ที่เปิดใช้งานอย่างน้อย 1 บัญชี ไว้เข้าระบบเมื่อ RVC-ONE มีปัญหา";
+  return null;
+}
+
 /** URL ฐานของแอปบนเครื่องนี้ (เช่น https://t.rvc.ac.th/web/) */
 function rvcone_app_base(): string
 {
@@ -196,6 +206,26 @@ if ($isPost) {
       flash("ok", "บันทึก redirect_uri แล้ว", $cb . " — ต้องตรงกับที่ลงทะเบียนไว้ใน RVC-ONE ทุกตัวอักษร");
       go("rvcone");
 
+    case "rvcone_login_mode":
+      $mode = ($_POST["login_mode"] ?? "") === "sso_only" ? "sso_only" : "both";
+      if ($mode === "sso_only") {
+        $why = rvcone_sso_only_blocker();
+        if ($why) {
+          flash("error", "ยังเปิด “RVC-ONE เท่านั้น” ไม่ได้", $why);
+          go("rvcone");
+        }
+      }
+      $cfg = Database::config() ?? [];
+      $cfg["oa"] = ($cfg["oa"] ?? []) + ["base" => RvcOne::DEFAULT_BASE, "client_id" => RvcOne::DEFAULT_CLIENT_ID, "client_secret" => "", "redirect_uri" => RvcOne::DEFAULT_REDIRECT, "sso_enabled" => true, "sync_types" => "all"];
+      $cfg["oa"]["login_mode"] = $mode;
+      if (!Database::writeConfig($cfg)) {
+        flash("error", "บันทึกไม่สำเร็จ", "เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนไฟล์");
+        go("rvcone");
+      }
+      AppAdmin::audit("rvcone_login_mode", "ok", ["login_mode" => $mode]);
+      flash("ok", $mode === "sso_only" ? "เปิดให้ครูและบุคลากรลงชื่อเข้าใช้ผ่าน RVC-ONE เท่านั้นแล้ว" : "เปิดให้ลงชื่อเข้าใช้ได้ทั้ง RVC-ONE และชื่อผู้ใช้/รหัสผ่านแล้ว");
+      go("rvcone");
+
     case "rvcone_save":
       $cfg = Database::config() ?? [];
       $old = $cfg["oa"] ?? [];
@@ -213,6 +243,7 @@ if ($isPost) {
         "client_secret" => $secret !== "" ? $secret : (string)($old["client_secret"] ?? ""),
         "redirect_uri" => $redirect,
         "sso_enabled" => !empty($_POST["sso_enabled"]),
+        "login_mode" => ($old["login_mode"] ?? "both") === "sso_only" ? "sso_only" : "both",
         "sync_types" => in_array($_POST["sync_types"] ?? "", ["all", "staff", "student"], true) ? $_POST["sync_types"] : "all",
       ];
       if (!empty($_POST["clear_secret"])) $cfg["oa"]["client_secret"] = "";
@@ -529,6 +560,27 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       echo '<form method="post" action="?p=rvcone_sync" data-busy-overlay="กำลังซิงค์รายชื่อทั้งหมด">' . Security::csrfField() . '<input type="hidden" name="full" value="1"><button class="' . BTN_GRAY . '"' . (RvcOne::configured() ? "" : " disabled") . ' data-confirm-click="ดึงรายชื่อทั้งหมดจาก RVC-ONE ใหม่?"><i class="fa-solid fa-arrows-rotate"></i> ซิงค์ทั้งหมดใหม่</button></form>';
       echo '<form method="post" action="?p=rvcone_test">' . Security::csrfField() . '<button class="' . BTN_GRAY . '"' . (RvcOne::configured() ? "" : " disabled") . '><i class="fa-solid fa-plug"></i> ทดสอบการเชื่อมต่อ</button></form>';
       echo '</div>';
+      card_close();
+
+      $blocker = rvcone_sso_only_blocker();
+      card_open("fa-door-open", "รูปแบบการลงชื่อเข้าใช้ของครูและบุคลากร");
+      ?>
+      <form method="post" action="?p=rvcone_login_mode" class="text-xs space-y-2">
+        <?= Security::csrfField() ?>
+        <label class="flex items-start gap-2 p-2 rounded border <?= $s["login_mode"] === "both" ? "border-cyan-600 bg-cyan-50" : "border-gray-200" ?>">
+          <input type="radio" name="login_mode" value="both" class="mt-0.5" <?= $s["login_mode"] === "both" ? "checked" : "" ?>>
+          <span><b>RVC-ONE + ชื่อผู้ใช้/รหัสผ่าน</b><br><span class="text-gray-500">หน้าเข้าสู่ระบบแสดงทั้งช่องกรอกรหัสผ่าน (เหมือนเดิม) และปุ่ม RVC-ONE</span></span>
+        </label>
+        <label class="flex items-start gap-2 p-2 rounded border <?= $s["login_mode"] === "sso_only" ? "border-cyan-600 bg-cyan-50" : "border-gray-200" ?> <?= $blocker && $s["login_mode"] !== "sso_only" ? "opacity-60" : "" ?>">
+          <input type="radio" name="login_mode" value="sso_only" class="mt-0.5" <?= $s["login_mode"] === "sso_only" ? "checked" : "" ?> <?= $blocker && $s["login_mode"] !== "sso_only" ? "disabled" : "" ?>>
+          <span><b>RVC-ONE เท่านั้น</b><br><span class="text-gray-500">ครูและบุคลากรลงชื่อเข้าใช้ผ่าน RVC-ONE ได้ทางเดียว หน้าเข้าสู่ระบบมีลิงก์ “ผู้ดูแลระบบ” ให้ผู้ดูแลเข้าด้วยชื่อผู้ใช้/รหัสผ่าน (หน้านี้) กรณี RVC-ONE มีปัญหา
+            · ผู้ประเมินภายนอกยังเข้าด้วยรหัสของตนได้ตามเดิม</span>
+            <?php if ($blocker): ?><br><span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i><?= e($blocker) ?></span><?php endif ?>
+            <?php if ($s["login_mode"] === "sso_only" && !RvcOne::ssoAvailable()): ?><br><span class="text-amber-700">ตอนนี้ปิด SSO อยู่ ระบบจึงเปิดให้เข้าด้วยรหัสผ่านชั่วคราว</span><?php endif ?></span>
+        </label>
+        <button class="<?= BTN_GREEN ?>" data-confirm-click="เปลี่ยนรูปแบบการลงชื่อเข้าใช้?"><i class="fa-solid fa-floppy-disk"></i> บันทึกรูปแบบการลงชื่อเข้าใช้</button>
+      </form>
+      <?php
       card_close();
 
       card_open("fa-gear", "ตั้งค่าการเชื่อมต่อ");

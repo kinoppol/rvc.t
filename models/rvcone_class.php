@@ -21,6 +21,7 @@ class RvcOne
       "secret_source" => $envSecret !== false && $envSecret !== "" ? "env" : (!empty($c["client_secret"]) ? "config" : ""),
       "redirect_uri" => (string)($c["redirect_uri"] ?? self::DEFAULT_REDIRECT),
       "sso_enabled" => (bool)($c["sso_enabled"] ?? true),
+      "login_mode" => ($c["login_mode"] ?? "both") === "sso_only" ? "sso_only" : "both",
       "sync_types" => in_array($c["sync_types"] ?? "all", ["all", "staff", "student"], true) ? ($c["sync_types"] ?? "all") : "all",
     ];
   }
@@ -34,6 +35,12 @@ class RvcOne
   static function ssoAvailable(): bool
   {
     return self::configured() && self::settings()["sso_enabled"];
+  }
+
+  /** ครูและบุคลากรลงชื่อเข้าใช้ด้วยชื่อผู้ใช้/รหัสผ่านได้หรือไม่ (โหมด "SSO เท่านั้น" มีผลเมื่อ SSO พร้อมใช้งานเท่านั้น) */
+  static function passwordLoginAllowed(): bool
+  {
+    return !(self::ssoAvailable() && self::settings()["login_mode"] === "sso_only");
   }
 
   static function authorizeUrl(string $state): string
