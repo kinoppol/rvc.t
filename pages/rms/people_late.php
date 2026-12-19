@@ -75,7 +75,7 @@
         title: 'รายละเอียด',
         width: '25%',
         render: function (data, type, row, meta) {
-          return `<span title='${row.detail1}' class='tooltip text-blue-600'>${row.detail2}</span>`
+          return lateDetailLink(row)
         }
       },
     ]

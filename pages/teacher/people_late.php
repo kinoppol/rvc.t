@@ -78,7 +78,7 @@
         title: 'รายละเอียด',
         width: '25%',
         render: function (data, type, row, meta) {
-          return `<span class='cursor-zoom-in text-blue-600' title="${row.detail1}">${row.detail2}</span>`
+          return lateDetailLink(row)
         }
       },
     ]

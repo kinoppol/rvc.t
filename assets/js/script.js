@@ -173,3 +173,54 @@ function validURL(str) {
   );
   return pattern.test(str);
 }
+// ---------- รายละเอียดการขาด/ลา (ตาราง people_late หลายหน้าใช้ร่วมกัน) ----------
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  })
+}
+
+function thaiDate(ymd, style) {
+  if (!ymd) return '-'
+  const d = new Date(String(ymd).slice(0, 10) + 'T00:00:00')
+  return isNaN(d) ? escHtml(ymd) : d.toLocaleDateString('th-TH', { dateStyle: style || 'long' })
+}
+
+/** ลิงก์ในช่อง "รายละเอียด" — คลิกแล้วเปิดหน้าต่างรายละเอียด */
+function lateDetailLink(row) {
+  const text = row.detail2 || row.detail1 || 'ดูรายละเอียด'
+  return `<a href="#" class="late-detail text-blue-600 hover:underline" title="คลิกเพื่อดูรายละเอียด">${escHtml(text)}</a>`
+}
+
+function showLateDetail(row) {
+  if (!row) return
+  const days = Number(row.sumdays)
+  const line = (label, value) => `<div class="grid grid-cols-[7rem_1fr] gap-2 py-2 border-b border-gray-100">
+      <div class="text-gray-500">${label}</div><div class="text-gray-800 break-words">${value}</div></div>`
+  const range = row.startdate === row.enddate
+    ? thaiDate(row.startdate)
+    : `${thaiDate(row.startdate)} – ${thaiDate(row.enddate)}`
+  const content = `<div class="text-sm text-left">
+      ${line('ชื่อ-สกุล', escHtml(`${row.people_name ?? ''} ${row.people_surname ?? ''}`.trim() || '-'))}
+      ${line('ประเภท', escHtml(row.rar_name || '-'))}
+      ${line('วันที่', range)}
+      ${line('รวม', isNaN(days) ? '-' : `${days} วัน`)}
+      ${line('รายละเอียด', escHtml(row.detail1 || '-').replace(/\n/g, '<br>'))}
+      ${line('อ้างอิง', escHtml(row.detail2 || '-').replace(/\n/g, '<br>'))}
+    </div>`
+  $.dialog({
+    title: `<span class="text-cyan-800 text-base"><i class="fa-solid fa-file-lines mr-2"></i>รายละเอียดการขาด/ลา</span>`,
+    content: content,
+    useBootstrap: false,
+    boxWidth: 'min(560px, 92vw)',
+    backgroundDismiss: true,
+    escapeKey: true,
+  })
+}
+
+$(document).on('click', '.late-detail', function (e) {
+  e.preventDefault()
+  const $tr = $(this).closest('tr')
+  const tbl = $(this).closest('table').DataTable()
+  showLateDetail(tbl.row($tr.hasClass('child') ? $tr.prev() : $tr).data())
+})
