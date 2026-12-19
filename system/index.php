@@ -100,7 +100,7 @@ function tab_bar(string $active): string
 {
   $sec = AdminNav::section($active);
   if (!$sec || count(AdminNav::SECTIONS[$sec]["tabs"]) < 2) return "";
-  $h = '<nav class="admin-tabs flex flex-wrap gap-1 border-b border-gray-300 mb-4 text-xs" role="tablist">';
+  $h = '<nav class="admin-tabs flex flex-wrap gap-1 text-xs" role="tablist">';
   foreach (AdminNav::SECTIONS[$sec]["tabs"] as $key => $t) {
     $on = $key === $active;
     $href = $t["href"] ?? "?p=" . $key;
@@ -116,9 +116,25 @@ function page(string $title, string $active, callable $body, bool $app = false):
   $sec = AdminNav::section($active);
   $heading = $sec ? AdminNav::SECTIONS[$sec]["label"] : $title;
   layout_head($heading, BASE, sidebar($sec ? AdminNav::firstTab($sec) : $active), $_SESSION["sess_name"] ?? "", "?p=logout", $app);
-  echo tab_bar($active);
+  $tabs = tab_bar($active);
+  ob_start();
   alert_box(take_flash());
+  $flash = ob_get_clean();
+  ob_start();
   $body();
+  $html = ob_get_clean();
+  if ($tabs) {
+    // มีแท็บ: ให้การ์ดแรกต่อกับแท็บตั้งแต่ HTML (ไม่ต้องรอ JS) และวางข้อความแจ้งผลไว้บนสุดของการ์ดนั้น
+    $card = '<div class="bg-white rounded-lg shadow-lg p-4 mt-4">';
+    $pos = strpos($html, $card);
+    if ($pos !== false && trim(substr($html, 0, $pos)) === "") {
+      $html = '<div class="bg-white rounded-lg rounded-tl-none shadow-lg p-4 tab-card">' . str_replace('mb-4', 'mb-3', $flash) . substr($html, $pos + strlen($card));
+      $flash = "";
+    }
+    echo $tabs . '<div class="tab-panel">' . $flash . $html . '</div>';
+  } else {
+    echo $flash . $html;
+  }
   layout_foot(BASE);
 }
 

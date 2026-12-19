@@ -23,6 +23,9 @@ body.sidebar-collapsed #sidebar { display: none; }
 @keyframes pageProgress { 0% { width: 0 } 30% { width: 45% } 100% { width: 85% } }
 @media (prefers-reduced-motion: reduce) { #pageProgress.is-on { animation: none; width: 60%; } }
 
-/* แท็บหน้าผู้ดูแลระบบที่ต่อกับการ์ด (admin-tabs.js): แท็บที่เลือกทับขอบบนของการ์ด */
-nav.admin-tabs.is-attached { position: relative; z-index: 1; border-bottom-color: transparent; }
-nav.admin-tabs.is-attached [aria-selected="true"] { box-shadow: 0 -2px 6px -2px rgba(0,0,0,.12); }
+/* แท็บหน้าผู้ดูแลระบบ: แท็บที่เลือกต่อกับการ์ดแรกของ .tab-panel ตั้งแต่โหลดหน้า (ไม่รอ JS) */
+nav.admin-tabs { position: relative; z-index: 1; }
+nav.admin-tabs [aria-selected="true"] { box-shadow: 0 -2px 6px -2px rgba(0,0,0,.12); }
+.tab-panel > .bg-white:first-child,
+.tab-panel #main > .skeleton > .bg-white:first-child,
+.tab-panel #pageHold > .skeleton > .bg-white:first-child { margin-top: 0; border-top-left-radius: 0; }
