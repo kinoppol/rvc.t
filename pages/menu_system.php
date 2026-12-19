@@ -27,6 +27,11 @@
     </a>
   </p>
   <p class="my-2">
+    <a class="ml-4 hover:text-red-900" href="system/?p=impersonate">
+      <i class="fa-solid fa-user-secret fa-fw mr-1 text-slate-500"></i> สวมสิทธิ์ผู้ใช้
+    </a>
+  </p>
+  <p class="my-2">
     <a class="ml-4 hover:text-red-900" href="system/?p=log">
       <i class="fa-solid fa-clock-rotate-left fa-fw mr-1 text-slate-500"></i> ประวัติการดำเนินการ
     </a>

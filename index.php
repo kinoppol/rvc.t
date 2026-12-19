@@ -79,6 +79,16 @@ endif;
           <?php endif ?>
         </div>
       </nav>
+      <?php if (Impersonate::active()): $imp = Impersonate::info(); ?>
+        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 text-amber-900 border-b border-amber-300 px-4 py-1.5 text-xs">
+          <span><i class="fa-solid fa-user-secret mr-1"></i>กำลังใช้งานในฐานะ <b><?php echo htmlspecialchars($_SESSION["sess_name"] ?? "") ?></b>
+            (สวมสิทธิ์โดย <?php echo htmlspecialchars($imp["actor_name"]) ?>)</span>
+          <form method="post" action="system/?p=impersonate_stop" class="inline">
+            <?php echo Security::csrfField() ?>
+            <button class="rounded bg-amber-600 hover:bg-amber-700 text-white px-3 py-0.5"><i class="fa-solid fa-user-shield mr-1"></i>กลับเป็นผู้ดูแลระบบ</button>
+          </form>
+        </div>
+      <?php endif ?>
     </header>
 
     <!-- <div class="flex h-[calc(100vh-58px)]"> -->

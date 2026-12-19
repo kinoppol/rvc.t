@@ -143,7 +143,7 @@ class AppAdmin
   /** เรียกหลังบุคลากรเข้าสู่ระบบ (ก่อน Role::init): ให้สิทธิ์ผู้ดูแลระบบถ้าได้รับแต่งตั้ง */
   static function applyStaffAdmin(string $peopleId): void
   {
-    if (!self::isStaffAdmin($peopleId)) return;
+    if (Impersonate::active() || !self::isStaffAdmin($peopleId)) return; // สวมสิทธิ์อยู่: ไม่ให้สิทธิ์ผู้ดูแล
     $_SESSION["sess_app_admin"] = self::STAFF_PREFIX . $peopleId;
     $_SESSION["sess_admin"] = true;
     $systems = $_SESSION["sess_system"] ?? [];
@@ -179,6 +179,7 @@ class AppAdmin
     try {
       $link = $link ?? Database::connect();
       $actor = $_SESSION["sess_app_admin"] ?? ($_SESSION["sess_id"] ?? "guest");
+      if (Impersonate::active()) $actor = Impersonate::actor() . " (แทน " . ($_SESSION["sess_id"] ?? "") . ")";
       Database::run($link, "INSERT INTO app_audit_log (actor, action, result, detail, ip) VALUES (?, ?, ?, ?, ?)",
         [$actor, $action, $result, is_string($detail) || $detail === null ? $detail : json_encode($detail, JSON_UNESCAPED_UNICODE), Security::clientIp()]);
     } catch (Throwable $e) {

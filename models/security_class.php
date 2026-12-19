@@ -53,6 +53,7 @@ class Security
       "samesite" => "Lax",
     ]);
     session_start();
+    Impersonate::enforceTimeout();
     if (!empty($_SESSION["sess_app_admin"])) AppAdmin::revalidateStaffAdmin();
   }
 

@@ -67,6 +67,7 @@ function sidebar(string $active): string
     ["backup", "fa-box-archive", "สำรอง / ย้ายข้อมูล"],
     ["rvcone", "fa-id-badge", "RVC-ONE (SSO / ซิงค์รายชื่อ)"],
     ["admins", "fa-user-shield", "บัญชีผู้ดูแลระบบ"],
+    ["impersonate", "fa-user-secret", "สวมสิทธิ์ผู้ใช้"],
     ["log", "fa-clock-rotate-left", "ประวัติการดำเนินการ"],
   ];
   $h = '<h4 class="mt-2 ml-2 mb-2 text-red-900">ผู้ดูแลระบบ</h4><div class="border border-transparent bg-gray-100 rounded-md text-xs">';
@@ -92,6 +93,31 @@ function page(string $title, string $active, callable $body): void
 if ($isPost && !Security::csrfValid()) {
   flash("error", "หน้าเว็บหมดอายุ กรุณาลองใหม่อีกครั้ง");
   go($p === "login" ? "login" : "home");
+}
+
+// ---------------------------------------------------------------- กำลังสวมสิทธิ์ผู้ใช้อื่น
+if (Impersonate::active()) {
+  if ($p === "impersonate_stop" && $isPost) {
+    Impersonate::stop();
+    flash("ok", "กลับเป็นผู้ดูแลระบบแล้ว");
+    go("impersonate");
+  }
+  $imp = Impersonate::info();
+  layout_head("กำลังสวมสิทธิ์ผู้ใช้", BASE);
+  ?>
+  <div class="bg-white shadow-md rounded px-8 py-8 my-4 w-full md:w-1/2 mx-auto text-center text-sm">
+    <i class="fa-solid fa-user-secret fa-2x text-amber-600"></i>
+    <p class="mt-3 font-semibold">ตอนนี้กำลังใช้งานในฐานะ <?= e($_SESSION["sess_name"] ?? "") ?></p>
+    <p class="mt-1 text-xs text-gray-500">สวมสิทธิ์โดย <?= e($imp["actor_name"]) ?> — ต้องกลับเป็นผู้ดูแลก่อนจึงจะใช้หน้าผู้ดูแลระบบได้</p>
+    <div class="mt-5 flex justify-center gap-3">
+      <a href="../" class="<?= BTN_GRAY ?>"><i class="fa-solid fa-house"></i> ใช้งานต่อในฐานะผู้ใช้นี้</a>
+      <form method="post" action="?p=impersonate_stop"><?= Security::csrfField() ?>
+        <button class="<?= BTN_PRIMARY ?>"><i class="fa-solid fa-user-shield"></i> กลับเป็นผู้ดูแลระบบ</button></form>
+    </div>
+  </div>
+  <?php
+  layout_foot(BASE);
+  exit;
 }
 
 // ---------------------------------------------------------------- login / logout
@@ -409,6 +435,16 @@ if ($isPost) {
         flash("ok", "ถอดถอนสิทธิ์ผู้ดูแลระบบแล้ว", "มีผลทันที");
       }
       go("admins");
+
+    case "impersonate_start":
+      $err = Impersonate::start((string)($_POST["people_id"] ?? ""));
+      if ($err) {
+        AppAdmin::audit("impersonate_start", "fail", $err);
+        flash("error", "สวมสิทธิ์ไม่สำเร็จ", $err);
+        go("impersonate");
+      }
+      header("Location: ../");
+      exit;
 
     case "admin_toggle":
       $id = (int)($_POST["id"] ?? 0);
@@ -882,6 +918,70 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       </form>
       <?php
       card_close();
+    });
+    break;
+
+  case "impersonate":
+    $cands = Impersonate::candidates();
+    $recent = AppAdmin::auditLog(20, "impersonate_start");
+    page("สวมสิทธิ์ผู้ใช้", "impersonate", function () use ($cands, $recent) {
+      card_open("fa-user-secret", "สวมสิทธิ์ผู้ใช้");
+      ?>
+      <p class="text-xs text-gray-500 mb-1">ใช้ระบบในฐานะบุคลากรที่เลือก เพื่อดูสิ่งที่ผู้ใช้เห็นหรือช่วยแก้ปัญหา — เมนูและข้อมูลเป็นของผู้ใช้คนนั้นทั้งหมด</p>
+      <ul class="text-xs text-gray-500 mb-4 list-disc ml-5">
+        <li>สิ่งที่บันทึกหรือแก้ไขระหว่างนี้จะเป็นข้อมูลของผู้ใช้คนนั้น ประวัติการดำเนินการระบุว่าเป็นคุณทำแทน</li>
+        <li>ระหว่างสวมสิทธิ์จะไม่มีสิทธิ์ผู้ดูแลระบบ กด “กลับเป็นผู้ดูแลระบบ” ที่แถบด้านบน หรือออกจากระบบ เพื่อกลับมา</li>
+        <li>กลับเป็นผู้ดูแลอัตโนมัติเมื่อครบ <?= Impersonate::MAX_SECONDS / 3600 ?> ชั่วโมง</li>
+      </ul>
+      <form method="post" action="?p=impersonate_start" class="flex flex-wrap items-end gap-3 text-xs">
+        <?= Security::csrfField() ?>
+        <label class="flex-1 min-w-64">ค้นหาบุคลากร
+          <input id="impFilter" class="<?= INPUT ?> mt-1" placeholder="พิมพ์ชื่อ นามสกุล หรือตำแหน่ง" autocomplete="off"></label>
+        <label class="flex-1 min-w-64">เลือกบุคลากร
+          <select id="impSelect" name="people_id" class="<?= INPUT ?> mt-1 bg-white" required>
+            <option value="">— เลือก (<?= count($cands) ?> คน) —</option>
+            <?php foreach ($cands as $c): ?>
+              <option value="<?= e($c["people_id"]) ?>"><?= e($c["people_name"] . " " . $c["people_surname"] . ($c["positions"] ? " — " . $c["positions"] : "")) ?></option>
+            <?php endforeach ?>
+          </select></label>
+        <button class="<?= BTN_PRIMARY ?>" data-confirm-click="สวมสิทธิ์เป็นบุคลากรที่เลือก?"><i class="fa-solid fa-user-secret"></i> สวมสิทธิ์</button>
+      </form>
+      <script>
+        (function () {
+          const f = document.getElementById('impFilter'), sel = document.getElementById('impSelect');
+          f.addEventListener('input', function () {
+            const q = f.value.trim().toLowerCase();
+            let first = null;
+            Array.from(sel.options).forEach(function (o, i) {
+              if (i === 0) return;
+              const show = q === '' || o.text.toLowerCase().includes(q);
+              o.hidden = !show;
+              if (show && !first) first = o;
+            });
+            if (q !== '' && first) sel.value = first.value;
+          });
+        })();
+      </script>
+      <?php
+      card_close();
+      if ($recent) {
+        card_open("fa-clock-rotate-left", "การสวมสิทธิ์ล่าสุด");
+        ?>
+        <table class="w-full text-xs text-slate-600">
+          <thead><tr class="border-b text-left text-slate-500"><th class="py-2">เวลา</th><th>ผู้ดูแล</th><th>ผล</th><th>ผู้ใช้</th></tr></thead>
+          <tbody>
+          <?php foreach ($recent as $r): $d = json_decode((string)$r["detail"], true); ?>
+            <tr class="border-b border-gray-100">
+              <td class="py-2 whitespace-nowrap"><?= e($r["created_at"]) ?></td><td><?= e($r["actor"]) ?></td>
+              <td class="<?= $r["result"] === "ok" ? "text-emerald-700" : "text-red-700" ?>"><?= e($r["result"]) ?></td>
+              <td><?= e(is_array($d) ? ($d["name"] ?? "") : $r["detail"]) ?></td>
+            </tr>
+          <?php endforeach ?>
+          </tbody>
+        </table>
+        <?php
+        card_close();
+      }
     });
     break;
 
