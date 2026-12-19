@@ -42,6 +42,7 @@ class Edu {
     return '<div class="text-right date-range" title="ค่าเริ่มต้น: ภาคเรียน ' . $edu . '">'
       . '<label for="min">ตั้งแต่</label> <input type="date" id="min" data-no-default value="' . $h($s) . '" class="border rounded-md">'
       . ' <label for="max">ถึง</label> <input type="date" id="max" data-no-default value="' . $h($e) . '" class="border rounded-md">'
+      . ' <label for="rarFilter" class="ml-2">ประเภท</label> <select id="rarFilter" class="border rounded-md"><option value="">ทุกประเภท</option></select>'
       . ' <button type="button" class="date-range-all text-blue-600 hover:underline ml-1">ทั้งหมด</button>'
       . '</div>';
   }

@@ -289,11 +289,14 @@ function normalizePageHeads(root) {
 // ---------- ตัวกรองช่วงวันที่ของตาราง (Edu::rangeFilterHtml) ----------
 // แสดงรายการที่ช่วง startdate–enddate คาบเกี่ยวกับช่วงที่เลือก · ช่องว่าง = ไม่จำกัด · ปุ่ม "ทั้งหมด" ล้างทั้งสองช่อง
 // ลงทะเบียนตัวกรองของ DataTables ครั้งเดียว (เดิมแต่ละหน้า push ใหม่ทุกครั้งที่เปิด ตัวกรองเก่าค้างอยู่)
+if (window.DataTable && DataTable.defaults) $.extend(true, DataTable.defaults, { language: { infoFiltered: '(จากทั้งหมด _MAX_ รายการ)' } })
 const dateRanges = new WeakMap()
 function bindDateRange(tbl, fromSel, toSel) {
   fromSel = fromSel || '#min'; toSel = toSel || '#max'
-  if (!window.__dateRangeHooked) {
-    window.__dateRangeHooked = true
+  // บางหน้าโหลด dataTables.js ซ้ำ ทำให้ได้ DataTable ตัวใหม่ — ติดธงไว้ที่ตัว DataTable เอง
+  if (!DataTable.ext.__dateRangeHooked) {
+    DataTable.ext.__dateRangeHooked = true
+    $.extend(true, DataTable.defaults, { language: { infoFiltered: '(จากทั้งหมด _MAX_ รายการ)' } })
     DataTable.ext.search.push(function (settings, data, i, row) {
       const get = dateRanges.get(settings.nTable)
       if (!get || !row) return true
@@ -301,13 +304,42 @@ function bindDateRange(tbl, fromSel, toSel) {
       const s = String(row.startdate || '').slice(0, 10), e = String(row.enddate || row.startdate || '').slice(0, 10)
       if (r.from && e && e < r.from) return false
       if (r.to && s && s > r.to) return false
+      if (r.type && (row.rar_name || '') !== r.type) return false
       return true
     })
   }
-  dateRanges.set(tbl.table().node(), function () { return { from: $(fromSel).val() || '', to: $(toSel).val() || '' } })
-  $(fromSel + ',' + toSel).on('change', function () { tbl.draw() })
+  // ข้อความ "(filtered from N total entries)" ของ DataTables เป็นภาษาไทย
+  const thaiInfo = function () {
+    $(tbl.table().container()).find('.dt-info, .dataTables_info').each(function () {
+      this.textContent = this.textContent.replace(/\(filtered from ([\d,]+) total entries\)/, '(จากทั้งหมด $1 รายการ)')
+    })
+  }
+  tbl.on('draw', thaiInfo)
+  const $type = $('#rarFilter')
+  dateRanges.set(tbl.table().node(), function () { return { from: $(fromSel).val() || '', to: $(toSel).val() || '', type: $type.val() || '' } })
+  $(fromSel + ',' + toSel + ',#rarFilter').on('change', function () { tbl.draw() })
   $(fromSel).closest('.date-range, .page-head-actions').find('.date-range-all').on('click', function () {
-    $(fromSel).val(''); $(toSel).val(''); tbl.draw()
+    $(fromSel).val(''); $(toSel).val(''); $type.val(''); tbl.draw()
   })
+  // ตัวเลือกประเภทการลา: จากข้อมูลที่โหลดมา (ลาป่วย ลากิจ ไปราชการ ขึ้นก่อน)
+  if ($type.length) {
+    const first = ['ลาป่วย', 'ลากิจส่วนตัว', 'ไปราชการ']
+    let known = ''
+    const fill = function () {
+      const names = Array.from(new Set(tbl.rows().data().toArray().map(function (r) { return r.rar_name }).filter(Boolean)))
+      names.sort(function (a, b) {
+        const ia = first.indexOf(a), ib = first.indexOf(b)
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'th')
+      })
+      const key = names.join('|')
+      if (key === known) return
+      known = key
+      const cur = $type.val()
+      $type.find('option:not(:first)').remove()
+      names.forEach(function (n) { $type.append($('<option>').val(n).text(n)) })
+      $type.val(names.indexOf(cur) >= 0 ? cur : '')
+    }
+    tbl.on('draw', fill)
+  }
   tbl.draw()
 }

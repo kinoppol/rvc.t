@@ -38,7 +38,8 @@
     const sidebar = document.getElementById('sidebar')
     if (!sidebar) return
     sidebar.querySelectorAll('.menu-active').forEach(function (a) { a.classList.remove('menu-active', 'font-bold', 'text-red-900') })
-    if (link) link.classList.add('menu-active', 'font-bold', 'text-red-900')
+    // เฉพาะลิงก์ในเมนูด้านข้าง — ลิงก์อื่น (เช่น "Teacher@RVC" บนหัวเว็บ) ไม่ใช่เมนู จึงไม่ทำเป็นสีแดง
+    if (link && sidebar.contains(link)) link.classList.add('menu-active', 'font-bold', 'text-red-900')
     openActive()
   }
 
