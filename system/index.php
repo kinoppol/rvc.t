@@ -498,7 +498,7 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       $rowf("client_secret", $s["client_secret"] !== "" ? $ok . "ตั้งค่าแล้ว (" . ($s["secret_source"] === "env" ? "จาก env OA_CLIENT_SECRET" : "ใน config.php") . ")" : $no . "ยังไม่ได้ตั้งค่า");
       $rowf("เข้าสู่ระบบผ่าน RVC-ONE", RvcOne::ssoAvailable() ? $ok . "เปิดใช้" : $no . "ปิดอยู่");
       $rowf("URL เริ่ม SSO ของแอป", '<code class="select-all">' . e($startUrl) . '</code> <span class="text-gray-400">— กรอกที่หน้าแก้ไขแอปใน RVC-ONE</span>');
-      $rowf("redirect_uri ที่ตั้งไว้", '<code>' . e($s["redirect_uri"]) . '</code>' . ($s["redirect_uri"] !== $cbUrl ? ' <span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไม่ตรงกับ URL ของเครื่องนี้ (' . e($cbUrl) . ')</span>' : ""));
+      $rowf("redirect_uri ที่ตั้งไว้", '<code>' . e($s["redirect_uri"]) . '</code>' . ($s["redirect_uri"] !== $cbUrl ? ' <span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไม่ตรงกับ URL ของเครื่องนี้ (' . e($cbUrl) . ')</span> <button type="button" class="ml-1 text-cyan-700 hover:underline" data-fill-redirect="' . e($cbUrl) . '">ใช้ URL นี้</button>' : ""));
       $rowf("ซิงค์ล่าสุดถึง (since)", $since ? e($since) : '<span class="text-gray-400">ยังไม่เคยซิงค์ — รอบแรกจะดึงทั้งหมด</span>');
       $rowf("รายชื่อจาก RVC-ONE", "ครูและบุคลากร " . number_format($sum["staff"] ?? 0) . " · นักเรียนนักศึกษา " . number_format($sum["student"] ?? 0)
         . " · ระงับ " . number_format($sum["suspended"] ?? 0));
@@ -511,6 +511,18 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       echo '</div>';
       card_close();
 
+      ?>
+      <script>
+        document.addEventListener('click', function (e) {
+          const b = e.target.closest('[data-fill-redirect]');
+          if (!b) return;
+          const i = document.querySelector('[name=redirect_uri]');
+          i.value = b.dataset.fillRedirect;
+          i.scrollIntoView({ block: 'center' });
+          i.focus();
+        });
+      </script>
+      <?php
       card_open("fa-gear", "ตั้งค่าการเชื่อมต่อ");
       ?>
       <form method="post" action="?p=rvcone_save" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
