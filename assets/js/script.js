@@ -228,6 +228,20 @@ $(document).on('click', '.late-detail', function (e) {
 // ---------- ส่วนหัวของหน้า: รูปแบบเดียวกันทุกหน้า ----------
 // หน้าเดิมแต่ละหน้าเขียนหัวต่างกัน (h2 กลางหน้า + ปุ่ม/ตัวกรองแยกบรรทัด + เส้นคั่น) — จัดใหม่ตอนใส่เนื้อหาลง #main
 // (ทำก่อนหน้าแสดง จึงไม่กระพริบ): ชื่อหน้าชิดซ้ายพร้อมไอคอนเมนู ปุ่ม/ตัวกรองอยู่ขวาบรรทัดเดียวกัน
+// ---------- ช่องวันที่: ค่าเริ่มต้นเป็นวันนี้ ----------
+// ใส่ให้ช่องที่ยังว่าง (ฟอร์มแก้ไขที่ใส่ค่าเดิมทีหลังจะทับเอง) และตั้ง defaultValue ด้วย form.reset() จึงกลับเป็นวันนี้
+// ช่องตัวกรองที่ใส่ data-no-default (เช่น "ค้นข้อมูลตั้งแต่") ไม่ใส่ เพราะจะกรองเหลือแค่วันนี้
+function todayISO() {
+  const d = new Date()
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+function defaultDates(root) {
+  root.querySelectorAll('input[type="date"]:not([data-date-default]):not([data-no-default])').forEach(function (el) {
+    el.setAttribute('data-date-default', '1')
+    if (!el.value) { el.defaultValue = todayISO(); el.value = el.defaultValue }
+  })
+}
+
 function normalizePageHeads(root) {
   root.querySelectorAll('h2.text-center:not([data-head])').forEach(function (h2) {
     if (h2.closest('#pageHold, .jconfirm, form')) return
@@ -265,6 +279,7 @@ function normalizePageHeads(root) {
 ;(function () {
   const main = document.getElementById('main')
   if (!main || !window.MutationObserver) return
-  normalizePageHeads(main)
-  new MutationObserver(function () { normalizePageHeads(main) }).observe(main, { childList: true, subtree: true })
+  const run = function () { normalizePageHeads(main); defaultDates(main) }
+  run()
+  new MutationObserver(run).observe(main, { childList: true, subtree: true })
 })()

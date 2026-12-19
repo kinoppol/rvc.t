@@ -6,7 +6,7 @@
 
       <div class="flex flex-col my-4">
         <div class="my-3 text-right">
-          <label for="min" class="mr-2">ค้นข้อมูลตั้งแต่</label><input type="date" id="min" class="border p-2 m-4 rounded-md">
+          <label for="min" class="mr-2">ค้นข้อมูลตั้งแต่</label><input type="date" id="min" data-no-default class="border p-2 m-4 rounded-md">
         </div>
         <table id="iTable" class="stripe row-border mx-auto max-w-full text-slate-500 mb-3 text-xs"></table>
       </div>
