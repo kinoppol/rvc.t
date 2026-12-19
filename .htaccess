@@ -11,3 +11,10 @@ Options -Indexes
 
 # โฟลเดอร์ที่ห้ามเปิดจากเว็บ (มี .htaccess ของตัวเองด้วย เผื่อ RedirectMatch ใช้ไม่ได้)
 RedirectMatch 404 (?i)(^|/)(\.git|documents|database|migrations|install|logs|node_modules|ai|ai2|models|src|cli)(/|$)
+
+# ---- ไฟล์ประกอบหน้าเว็บ: ให้เบราว์เซอร์เก็บไว้ ไม่ต้องโหลดซ้ำทุกหน้า (css/js ที่เปลี่ยนบ่อยมี ?v=เวลาแก้ไฟล์ จึงได้ไฟล์ใหม่ทันทีเมื่ออัปเดต)
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|ttf|woff2?|png|jpe?g|gif|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>

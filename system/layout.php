@@ -20,11 +20,12 @@ function layout_head(string $title, string $base, string $sidebar = "", ?string 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/x-icon" href="<?= e($base) ?>images/t.png">
   <title><?= e($title) ?> - teacher@RVC</title>
+  <link rel="preload" href="<?= e($base) ?>assets/fonts/Sarabun-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/shell.css?v=<?= @filemtime(__DIR__ . "/../assets/css/shell.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/output.css?v=<?= @filemtime(__DIR__ . "/../assets/css/output.css") ?>">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/fontawesome.min.css">
   <link rel="stylesheet" href="<?= e($base) ?>assets/css/solid.min.css">
-  <link rel="stylesheet" href="<?= e($base) ?>assets/css/sarabun.css">
+  <link rel="stylesheet" href="<?= e($base) ?>assets/css/sarabun.css?v=<?= @filemtime(__DIR__ . "/../assets/css/sarabun.css") ?>">
   <?php if ($app): ?>
   <meta name="csrf-token" content="<?= e(Security::csrfToken()) ?>">
   <?php foreach (["jquery-confirm", "datatables.min", "jquery-ui.min", "select2.min"] as $css): ?>
@@ -103,7 +104,7 @@ function layout_foot(string $base): void
       </div>
     </div>
   </main>
-  <script src="<?= e($base) ?>system/busy.js"></script>
+  <script src="<?= e($base) ?>system/busy.js?v=<?= @filemtime(__DIR__ . "/busy.js") ?>"></script>
   <?php if (!empty($GLOBALS["__layout_app"])): ?>
   <?php foreach (["jquery-3.7.1", "jquery-confirm", "jquery-ui.min", "dataTables", "moment.min", "dataTables.dateTime.min", "select2.min"] as $js): ?>
   <script src="<?= e($base) ?>assets/js/<?= $js ?>.js"></script>
@@ -115,7 +116,7 @@ function layout_foot(string $base): void
       if (o.url && !/^([a-z]+:|\/|\.\.\/|\?|#)/i.test(o.url)) o.url = window.APP_BASE + o.url;
     });
   </script>
-  <script src="<?= e($base) ?>assets/js/script.js"></script>
+  <script src="<?= e($base) ?>assets/js/script.js?v=<?= @filemtime(__DIR__ . "/../assets/js/script.js") ?>"></script>
   <script>if (window.ADMIN_FRAGMENT) getPage(window.ADMIN_FRAGMENT);</script>
   <?php endif ?>
 </body>

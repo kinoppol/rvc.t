@@ -1,6 +1,7 @@
 @font-face {
 	font-family: Sarabun;
-	src: url("../fonts/Sarabun-Regular.ttf");
+	src: url("../fonts/Sarabun-Regular.ttf") format("truetype");
+	font-display: block; /* โหลดไว้ล่วงหน้าแล้ว (preload) ไม่ต้องสลับฟอนต์กลางทาง */
 }
 
 * {

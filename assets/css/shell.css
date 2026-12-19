@@ -8,3 +8,7 @@ body.sidebar-collapsed #sidebar { display: none; }
   body.sidebar-collapsed #sidebar { display: block; }
   body.sidebar-open #sidebarBackdrop { display: block; position: fixed; inset: 58px 0 0 0; z-index: 35; background: rgba(0, 0, 0, .35); }
 }
+
+/* เปลี่ยนหน้าแบบโหลดใหม่ทั้งหน้า (หน้าผู้ดูแลระบบ): เบราว์เซอร์คงหน้าเดิมไว้จนหน้าใหม่พร้อม แล้วค่อยเปลี่ยน ไม่วาบขาว */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }

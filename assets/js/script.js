@@ -48,9 +48,10 @@ function skeletonTable() {
 }
 
 let skPending = 0
-$(document).ajaxSend(function (e, xhr, opt) {
-  if (!opt.url || opt.url.indexOf('controllers/') === -1) return
-  skPending++
+let skTableTimer = null
+function showTableSkeletons() {
+  skTableTimer = null
+  if (skPending === 0) return
   $('#main table').each(function () {
     let $t = $(this)
     if ($t.hasClass('sk-loading')) return
@@ -63,11 +64,17 @@ $(document).ajaxSend(function (e, xhr, opt) {
       ;($wrap.length ? $wrap : $t).after(skeletonTable())
     }
   })
+}
+$(document).ajaxSend(function (e, xhr, opt) {
+  if (!opt.url || opt.url.indexOf('controllers/') === -1) return
+  skPending++
+  if (!skTableTimer) skTableTimer = setTimeout(showTableSkeletons, SK_DELAY)
 })
 $(document).ajaxComplete(function (e, xhr, opt) {
   if (!opt.url || opt.url.indexOf('controllers/') === -1) return
   skPending = Math.max(0, skPending - 1)
   if (skPending === 0) {
+    if (skTableTimer) { clearTimeout(skTableTimer); skTableTimer = null }
     // รอให้ callback วาดตารางเสร็จก่อนค่อยเอา skeleton ออก
     setTimeout(function () {
       if (skPending > 0) return
@@ -77,18 +84,28 @@ $(document).ajaxComplete(function (e, xhr, opt) {
   }
 })
 
+// แสดง skeleton เฉพาะเมื่อโหลดช้า — ถ้าเร็วจะเปลี่ยนเนื้อหาทันทีโดยไม่กระพริบ
+const SK_DELAY = 250
+let pageSeq = 0
 function getPage(_url) {
   skPending = 0
-  $('#main').html(skeletonPage())
+  const seq = ++pageSeq
+  const $main = $('#main')
+  const skTimer = setTimeout(function () { if (seq === pageSeq) $main.html(skeletonPage()) }, $main.children().length ? SK_DELAY : 120)
   $.ajax({
     cache: false,
     method: "get",
     url: _url,
     success: function(res) {
-      $('#main').html(res)
+      if (seq !== pageSeq) return // คลิกหน้าอื่นไปแล้ว
+      clearTimeout(skTimer)
+      $main.html(res)
+      $('#content').scrollTop(0)
     },
     error: function() {
-      $('#main').html('<div class="bg-white rounded-lg shadow-lg p-4 mt-4 text-red-600">โหลดหน้าไม่สำเร็จ กรุณาลองใหม่</div>')
+      if (seq !== pageSeq) return
+      clearTimeout(skTimer)
+      $main.html('<div class="bg-white rounded-lg shadow-lg p-4 mt-4 text-red-600">โหลดหน้าไม่สำเร็จ กรุณาลองใหม่</div>')
     }
   })
 }

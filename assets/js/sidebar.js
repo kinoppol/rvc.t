@@ -31,3 +31,11 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && is
   if (bd) bd.addEventListener('click', function () { setSidebar(false) })
   syncHamburger()
 })()
+
+// การเปลี่ยนหน้าแบบ view transition (shell.css) ถ้าถูกยกเลิก (เช่น แท็บไม่ได้แสดงอยู่) หน้าก็เปลี่ยนตามปกติ — ไม่ต้องแจ้ง error
+;['pagereveal', 'pageswap'].forEach(function (ev) {
+  window.addEventListener(ev, function (e) {
+    const vt = e.viewTransition
+    if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p) p.catch(function () {}) })
+  })
+})

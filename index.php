@@ -15,6 +15,7 @@ endif;
   <link rel="icon" type="image/x-icon" href="images/t.png">
   <meta name="csrf-token" content="<?php echo htmlspecialchars(Security::csrfToken()) ?>">
   <title>teacher@RVC</title>
+  <link rel="preload" href="assets/fonts/Sarabun-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="assets/css/shell.css?v=<?php echo filemtime(__DIR__ . "/assets/css/shell.css") ?>">
   <link rel="stylesheet" href="assets/css/output.css?v=<?php echo filemtime(__DIR__ . "/assets/css/output.css") ?>">
   <link rel="stylesheet" href="assets/css/fontawesome.min.css">
@@ -23,7 +24,7 @@ endif;
   <link rel="stylesheet" href="assets/css/datatables.min.css">
   <link rel="stylesheet" href="assets/css/jquery-ui.min.css">
   <link rel="stylesheet" href="assets/css/select2.min.css">
-  <link rel="stylesheet" href="assets/css/sarabun.css">
+  <link rel="stylesheet" href="assets/css/sarabun.css?v=<?php echo filemtime(__DIR__ . "/assets/css/sarabun.css") ?>">
   <style>
     table.sk-loading td.dt-empty, table.sk-loading td.dataTables_empty { display: none; }
   </style>
