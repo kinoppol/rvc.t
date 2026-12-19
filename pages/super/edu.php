@@ -52,11 +52,11 @@
         </form>
       </div>
 
-      <table id="iTable" class="stripe row-border mx-auto max-w-full text-slate-500 mb-3 text-xs"></table>
-      <div class="mt-3 text-right text-xs">
-        <p><i class="fa-solid fa-circle-check text-green-300 cursor-pointer"></i> = กำลังใช้งาน</p>
-        <p><i class="fa-solid fa-circle-check text-slate-300 cursor-pointer"></i> = ไม่ได้ใช้งาน</p>
-      </div>
+      <table id="iTable" class="stripe row-border w-full text-slate-500 mb-3 text-xs"></table>
+      <p class="mt-3 text-xs text-gray-500">
+        <i class="fa-solid fa-circle-info mr-1 text-gray-400"></i>คลิก <i class="fa-solid fa-circle-check text-slate-300"></i> ในช่องสถานะเพื่อตั้งเป็นภาคเรียนปัจจุบัน ·
+        <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px]">ประมาณ</span> = ยังไม่ได้กำหนดวันเปิด/ปิดภาคเรียน (กด <i class="fa-solid fa-edit text-green-500"></i> เพื่อกำหนด)
+      </p>
     </div>
   </div>
 
@@ -75,47 +75,57 @@ $().ready(async () => {
 
         cols = [{
             title: '#',
-            width: '20%',
+            width: '3rem',
+            className: 'dt-center',
+            orderable: false,
             render: function(data, type, row, meta) {
               return meta.row + 1
             }
           },
           {
             data: 'edu',
-            title: 'ภาคปีการศึกษา',
-            width: '30%'
+            title: 'ภาคเรียน',
+            className: 'dt-left font-medium text-slate-700 whitespace-nowrap',
+            type: 'string'
           },
           {
             title: 'ช่วงวันที่',
+            className: 'dt-left whitespace-nowrap',
+            orderable: false,
             render: function(data, type, row) {
               if (!row.range_start) return '-'
               const txt = `${thaiDate(row.range_start, 'medium')} – ${thaiDate(row.range_end, 'medium')}`
-              return row.range_estimated ? `<span class="text-gray-400" title="ยังไม่ได้กำหนด ระบบประมาณจากภาคเรียน">${txt} (ประมาณ)</span>` : txt
+              return row.range_estimated
+                ? `<span class="text-gray-400" title="ยังไม่ได้กำหนด ระบบประมาณจากภาคเรียน">${txt}</span> <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">ประมาณ</span>`
+                : txt
             }
           },
           {
             data: 'budget',
             title: 'ปีงบประมาณ',
-            width: '30%'
+            className: 'dt-center',
+            type: 'string'
           },
           {
             data: 'status',
             title: 'สถานะ',
-            width: '20%',
+            className: 'dt-center whitespace-nowrap',
+            orderable: false,
             render: function(data, type, row, meta) {
-              if (row.status == 0)
-                return '<button class="btn-status mr-3" type="button" data-id="' + meta.row +
-                  '"><i class="fa-solid fa-circle-check text-slate-300 cursor-pointer"></i></button>'
-              else
-                return '<button class="btn-status mr-3" type="button" data-id="' + meta.row +
-                  '"><i class="fa-solid fa-circle-check text-green-300 cursor-pointer"></i></button>'
+              if (type !== 'display') return row.status
+              return row.status == 0
+                ? '<button class="btn-status text-gray-400 hover:text-green-700" type="button" title="คลิกเพื่อตั้งเป็นภาคเรียนปัจจุบัน" data-id="' + meta.row + '"><i class="fa-solid fa-circle-check text-slate-300"></i></button>'
+                : '<button class="btn-status rounded bg-green-50 px-2 py-0.5 text-[11px] text-green-700" type="button" data-id="' + meta.row + '"><i class="fa-solid fa-circle-check mr-1 text-green-500"></i>ภาคเรียนปัจจุบัน</button>'
             }
           },
           {
-            title: 'จัดการข้อมูล',
+            title: 'แก้ไข',
+            width: '4rem',
+            className: 'dt-center',
+            orderable: false,
             render: function(data, type, row, meta) {
-              return '<button class="btn-edit mr-3" type="button" id="' + meta.row +
-                '"><i class="fa-solid fa-edit text-green-300 cursor-pointer"></i></button>'
+              return '<button class="btn-edit" type="button" title="แก้ไข" id="' + meta.row +
+                '"><i class="fa-solid fa-edit text-green-500 hover:text-green-700 cursor-pointer"></i></button>'
             }
           }
         ]
@@ -133,6 +143,7 @@ $().ready(async () => {
           info: false,
           filter: false,
           sort: true,
+          order: [],
         }) //$("#iTable")
 
         $('#iTable tbody').on('click', '.btn-status', function() {
