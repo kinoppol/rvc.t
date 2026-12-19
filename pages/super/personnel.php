@@ -13,7 +13,25 @@
           <table id="iTable" class="stripe row-border mx-auto w-full text-slate-500 mb-3 text-xs"></table>
         </div>
         <div class="basis-1/5 px-4 my-3 text-center">
-          <?php if (Util::isRMSAvailible()): ?>
+          <?php if (RvcOne::configured()):
+            // ข้อมูลบุคลากรดึงจาก RMS ผ่าน RVC-ONE (หน้า ผู้ดูแลระบบ › RVC-ONE / RMS › ข้อมูลจาก RMS)
+            $rmsLast = (new RmsSync())->runs(1)[0] ?? null;
+            $rmsOk = $rmsLast && $rmsLast["status"] === "ok";
+          ?>
+            <div class="border w-full p-3 mb-3 rounded-md shadow-md text-xs text-slate-600">
+              <i class="fa-solid fa-database fa-2x text-blue-800"></i>
+              <p class="mt-2 font-semibold">ข้อมูลจาก RMS ผ่าน RVC-ONE</p>
+              <?php if ($rmsLast): ?>
+                <p class="mt-1 <?php echo $rmsOk ? "text-emerald-700" : "text-red-700" ?>">
+                  <i class="fa-solid <?php echo $rmsOk ? "fa-circle-check" : "fa-circle-xmark" ?> mr-1"></i>ดึงล่าสุด <?php $rmsAt = $rmsLast["finished_at"] ?? $rmsLast["started_at"]; echo htmlspecialchars(Util::DateThai($rmsAt) . " " . date("H:i", strtotime($rmsAt)) . " น.") ?>
+                  <?php echo $rmsOk ? "" : "(ไม่สำเร็จ)" ?></p>
+              <?php else: ?>
+                <p class="mt-1 text-amber-700">ยังไม่เคยดึงข้อมูล</p>
+              <?php endif ?>
+              <p class="mt-1 text-gray-400">ดึงอัตโนมัติทุก 30 นาที</p>
+              <a data-app-href="system/?p=rvcone_rms" class="inline-block mt-2 text-blue-600 hover:text-red-800 cursor-pointer"><i class="fa-solid fa-rotate mr-1"></i>ดึงข้อมูล / ดูสถานะ</a>
+            </div>
+          <?php elseif (Util::isRMSAvailible()): ?>
             <button id="btnPersonnelImport" class="border w-3/4 p-4 mb-3 rounded-md shadow-md">
               <i class="fa-solid fa-person fa-2x text-blue-800"></i>
               <p class="text-xs text-slate-500 hover:text-red-900">นำเข้าบุคลากร RMS</p>
@@ -23,10 +41,12 @@
               <p class="text-xs text-slate-500 hover:text-red-900">นำเข้าตำแหน่ง RMS</p>
             </button>
           <?php else: ?>
-            <button class="border w-3/4 p-4 rounded-md shadow-md opacity-50 cursor-not-allowed">
-              <i class="fa-solid fa-person fa-2x text-blue-800"></i>
-              <p class="text-xs text-slate-500">ติดต่อระบบ RMS ไม่ได้</p>
-            </button>
+            <div class="border w-full p-3 mb-3 rounded-md shadow-md text-xs text-slate-600">
+              <i class="fa-solid fa-database fa-2x text-slate-400"></i>
+              <p class="mt-2 font-semibold">ข้อมูลจาก RMS</p>
+              <p class="mt-1 text-amber-700">ยังไม่ได้เชื่อมต่อ RVC-ONE</p>
+              <a data-app-href="system/?p=rvcone_settings" class="inline-block mt-2 text-blue-600 hover:text-red-800 cursor-pointer"><i class="fa-solid fa-gear mr-1"></i>ตั้งค่าการเชื่อมต่อ</a>
+            </div>
           <?php endif ?>
           <ul class="text-left text-xs my-3">
             <li class="py-1"><span class="typelink cursor-pointer text-blue-600 hover:text-red-800" data-id="1" data-group_col="2">ฝ่ายบริหาร</span></li>
@@ -172,6 +192,9 @@
           }
         })
     })
+
+    // ลิงก์ไปหน้าผู้ดูแลระบบ ใช้ได้ทั้งในหน้าหลักและในแท็บของหน้าผู้ดูแล
+    $("[data-app-href]").each(function() { $(this).attr("href", (window.APP_BASE || "") + $(this).data("app-href")) })
 
     $("#btnPersonnelImport").click(async function() {
       $.ajax({
