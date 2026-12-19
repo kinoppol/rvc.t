@@ -1,0 +1,123 @@
+<?php
+/**
+ * โครงหน้าสำหรับ install.php และหน้าผู้ดูแลระบบ (system/) — ใช้สี ฟอนต์ ไอคอน ชุดเดียวกับระบบหลัก
+ */
+function e($v): string
+{
+  return htmlspecialchars((string)$v, ENT_QUOTES, "UTF-8");
+}
+
+function layout_head(string $title, string $base, string $sidebar = "", ?string $user = null, string $logoutAction = ""): void
+{ ?>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="<?= e($base) ?>images/t.png">
+  <title><?= e($title) ?> - teacher@RVC</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="<?= e($base) ?>assets/css/fontawesome.min.css">
+  <link rel="stylesheet" href="<?= e($base) ?>assets/css/solid.min.css">
+  <link rel="stylesheet" href="<?= e($base) ?>assets/css/sarabun.css">
+  <style>
+    .busy-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);animation:busyIn .2s ease-out}
+    .busy-overlay[hidden]{display:none}
+    .busy-box{background:#fff;color:#0f172a;border-radius:12px;padding:28px 32px;width:min(420px,90vw);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+    .busy-spin{width:56px;height:56px;margin:0 auto 16px;border-radius:50%;border:5px solid #e2e8f0;border-top-color:#0e7490;animation:busySpin .9s linear infinite}
+    .busy-title{font-size:1.1rem;font-weight:700;margin:0 0 6px}
+    .busy-step{min-height:1.5em;color:#475569;transition:opacity .3s}
+    .busy-step.is-fading{opacity:0}
+    .busy-bar{height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin:16px 0 10px}
+    .busy-bar::before{content:"";display:block;height:100%;width:40%;border-radius:inherit;background:linear-gradient(90deg,#374151,#0e7490);animation:busyBar 1.4s ease-in-out infinite}
+    .busy-meta{font-size:.85rem;color:#64748b}
+    .busy-warn{font-size:.85rem;color:#b45309;margin-top:8px}
+    @keyframes busySpin{to{transform:rotate(360deg)}}
+    @keyframes busyBar{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+    @keyframes busyIn{from{opacity:0}}
+    @media (prefers-reduced-motion:reduce){.busy-spin,.busy-bar::before{animation-duration:3s}.busy-overlay{animation:none}}
+    pre.out{white-space:pre-wrap;word-break:break-all}
+  </style>
+</head>
+<body class="bg-gray">
+  <main class="text-sm">
+    <header class="w-full">
+      <nav class="flex text-white bg-gradient-to-r from-gray-700 to-cyan-700">
+        <div class="flex items-center p-3">
+          <a href="<?= e($base) ?>" class="inline-flex items-center justify-center rounded text-sm text-white h-8 w-8" title="กลับหน้าหลัก">
+            <i class="fa-solid fa-house"></i>
+          </a>
+        </div>
+        <div class="text-base flex items-center">Teacher@RVC <span class="mx-2 opacity-60">›</span> <?= e($title) ?></div>
+        <div class="flex flex-1 items-center justify-end px-4 text-xs">
+          <?php if ($user !== null): ?>
+            <i class="fas fa-user-gear mr-2"></i><?= e($user) ?>
+            <?php if ($logoutAction): ?>
+              <form method="post" action="<?= e($logoutAction) ?>" class="inline ml-4">
+                <?= Security::csrfField() ?>
+                <button class="hover:text-yellow-200" title="ออกจากระบบ"><i class="fa-solid fa-2x fa-right-from-bracket"></i></button>
+              </form>
+            <?php endif ?>
+          <?php endif ?>
+        </div>
+      </nav>
+    </header>
+    <div class="flex">
+      <?php if ($sidebar !== ""): ?>
+        <aside class="min-h-[calc(100vh-58px)] w-72 shrink-0 bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs hidden md:block">
+          <?= $sidebar ?>
+        </aside>
+      <?php endif ?>
+      <div class="w-full min-h-[calc(100vh-58px)] flex flex-col bg-gray-100">
+        <div class="flex flex-col m-5">
+<?php }
+
+function layout_foot(string $base): void
+{ ?>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script src="<?= e($base) ?>system/busy.js"></script>
+</body>
+</html>
+<?php }
+
+/** กล่องข้อความแจ้งผล */
+function alert_box(?array $flash): void
+{
+  if (!$flash) return;
+  $styles = [
+    "ok" => "bg-emerald-50 border-emerald-300 text-emerald-800",
+    "error" => "bg-red-50 border-red-300 text-red-800",
+    "warn" => "bg-amber-50 border-amber-300 text-amber-800",
+    "info" => "bg-cyan-50 border-cyan-300 text-cyan-800",
+  ];
+  $icons = ["ok" => "fa-circle-check", "error" => "fa-circle-xmark", "warn" => "fa-triangle-exclamation", "info" => "fa-circle-info"];
+  $t = $flash["type"] ?? "info";
+  echo '<div class="border rounded-lg p-3 mb-4 ' . $styles[$t] . '"><i class="fa-solid ' . $icons[$t] . ' mr-2"></i>' . e($flash["message"] ?? "");
+  if (!empty($flash["detail"])) {
+    echo '<details class="mt-2"><summary class="cursor-pointer text-xs">รายละเอียด</summary><pre class="out text-xs mt-2 bg-white/60 p-2 rounded">' . e($flash["detail"]) . '</pre></details>';
+  }
+  echo '</div>';
+}
+
+function card_open(string $icon, string $title, string $extra = ""): void
+{
+  echo '<div class="bg-white rounded-lg shadow-lg p-4 mt-4">';
+  echo '<div class="flex items-center mb-3"><i class="fas ' . e($icon) . ' text-cyan-700 mr-2"></i><span class="text-sm text-gray-700 font-semibold">' . e($title) . '</span>';
+  if ($extra) echo '<div class="ml-auto">' . $extra . '</div>';
+  echo '</div>';
+}
+
+function card_close(): void
+{
+  echo '</div>';
+}
+
+const BTN = "inline-flex items-center gap-2 rounded py-2 px-4 text-white text-xs disabled:opacity-50";
+const BTN_PRIMARY = BTN . " bg-cyan-700 hover:bg-cyan-800";
+const BTN_GREEN = BTN . " bg-emerald-600 hover:bg-emerald-700";
+const BTN_RED = BTN . " bg-red-700 hover:bg-red-800";
+const BTN_GRAY = BTN . " bg-gray-500 hover:bg-gray-600";
+const INPUT = "shadow-sm appearance-none border border-gray-300 rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:border-cyan-600";

@@ -1,0 +1,349 @@
+<?php
+/**
+ * ตัวติดตั้ง teacher@RVC (ติดตั้งซ้ำได้)
+ * 1) ตรวจความพร้อม  2) ตั้งค่าฐานข้อมูล  3) ตั้งค่าผู้ดูแลระบบ  4) เสร็จสิ้น
+ * เมื่อติดตั้งแล้ว (มี config.php และ install.lock) จะเปิดได้เฉพาะผู้ดูแลระบบที่เข้าสู่ระบบแล้ว
+ * หากลืมรหัสผ่านผู้ดูแล ให้ลบไฟล์ install.lock บนเซิร์ฟเวอร์แล้วเปิดหน้านี้ใหม่
+ */
+require_once __DIR__ . "/auto_load.php";
+require_once __DIR__ . "/system/layout.php";
+
+const ROOT = __DIR__;
+const CONFIG_FILE = __DIR__ . "/config.php";
+const LOCK_FILE = __DIR__ . "/install.lock";
+const MIN_PHP = "8.2.0";
+
+$installed = is_file(CONFIG_FILE) && is_file(LOCK_FILE);
+$justFinished = ($_GET["step"] ?? "") === "done" && !empty($_SESSION["install"]["finished"]);
+if ($installed && !Security::isAppAdmin() && !$justFinished) {
+  layout_head("ตัวติดตั้ง", "");
+  echo '<div class="w-full max-w-3xl mx-auto">';
+  card_open("fa-lock", "ระบบติดตั้งแล้ว");
+  echo '<p class="text-xs text-gray-600">การติดตั้งซ้ำทำได้เฉพาะผู้ดูแลระบบ กรุณา <a class="text-cyan-700 hover:underline" href="system/?p=login">เข้าสู่ระบบผู้ดูแล</a> ก่อน</p>';
+  echo '<p class="text-xs text-gray-500 mt-2">หากลืมรหัสผ่านผู้ดูแลทุกบัญชี ให้ลบไฟล์ <code>install.lock</code> ในโฟลเดอร์ของระบบบนเซิร์ฟเวอร์ แล้วเปิดหน้านี้ใหม่</p>';
+  card_close();
+  echo '</div>';
+  layout_foot("");
+  exit;
+}
+
+$S = &$_SESSION["install"];
+if (!is_array($S)) $S = [];
+$step = (string)($_GET["step"] ?? "check");
+$isPost = $_SERVER["REQUEST_METHOD"] === "POST";
+$error = null;
+
+if ($isPost && !Security::csrfValid()) {
+  $error = "หน้าเว็บหมดอายุ กรุณาลองใหม่อีกครั้ง";
+  $isPost = false;
+}
+
+// ---------------------------------------------------------------- helpers
+function requirements(): array
+{
+  $writable = function (string $path): bool {
+    if (!file_exists($path)) @mkdir($path, 0775, true);
+    return is_dir($path) && is_writable($path);
+  };
+  $configOk = is_file(CONFIG_FILE) ? is_writable(CONFIG_FILE) && is_writable(ROOT) : is_writable(ROOT);
+  $git = false;
+  if (Env::canRun()) {
+    $r = Env::run(["git", "--version"], 10, ROOT);
+    $git = $r["code"] === 0 ? trim($r["out"]) : false;
+  }
+  return [
+    ["PHP " . MIN_PHP . " ขึ้นไป", version_compare(PHP_VERSION, MIN_PHP, ">="), "พบ PHP " . PHP_VERSION, true],
+    ["ส่วนขยาย mysqli", extension_loaded("mysqli"), "เชื่อมต่อ MariaDB", true],
+    ["ส่วนขยาย mbstring", extension_loaded("mbstring"), "จัดการข้อความภาษาไทย", true],
+    ["ส่วนขยาย iconv", extension_loaded("iconv"), "สร้างไฟล์ PDF (FPDF)", true],
+    ["ส่วนขยาย json", extension_loaded("json"), "", true],
+    ["ส่วนขยาย session", extension_loaded("session"), "", true],
+    ["ส่วนขยาย filter", extension_loaded("filter"), "", true],
+    ["เขียนไฟล์ config.php ได้", $configOk, "โฟลเดอร์ระบบต้องเขียนได้เพื่อสร้าง config.php และ install.lock", true],
+    ["เขียนโฟลเดอร์ logs/ ได้", $writable(ROOT . "/logs"), "เก็บบันทึกการจำกัดการเข้าสู่ระบบ", true],
+    ["เขียนโฟลเดอร์ public/files/ ได้", $writable(ROOT . "/public/files"), "เก็บไฟล์แนบที่อัปโหลด", true],
+    ["proc_open และ git", (bool)$git, $git ?: "ไม่จำเป็นสำหรับการใช้งาน แต่ต้องมีเพื่อใช้ปุ่มอัปเดตระบบ", false],
+    ["OPcache", function_exists("opcache_reset"), "แนะนำเพื่อความเร็ว", false],
+  ];
+}
+
+function db_connect(array $c, bool $withDb): mysqli
+{
+  mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+  $link = new mysqli($c["host"], $c["user"], $c["pwd"], $withDb ? $c["name"] : null, (int)$c["port"]);
+  $link->set_charset("utf8mb4");
+  return $link;
+}
+
+function server_ok(mysqli $link): array
+{
+  $info = $link->server_info;
+  $isMaria = stripos($info, "mariadb") !== false;
+  preg_match('/(\d+)\.(\d+)/', $info, $m);
+  $major = (int)($m[1] ?? 0);
+  // บางรุ่นของ MariaDB รายงาน 5.5.5-10.x
+  if (preg_match('/5\.5\.5-(\d+)/', $info, $mm)) $major = (int)$mm[1];
+  $ok = $isMaria ? $major >= 10 : $major >= 8;
+  return [$ok, ($isMaria ? "MariaDB " : "MySQL ") . $info];
+}
+
+function table_count(mysqli $link, string $db): int
+{
+  return (int)Database::run($link, "SELECT COUNT(*) c FROM information_schema.tables WHERE table_schema = ?", [$db])->fetch_assoc()["c"];
+}
+
+function write_config(array $cfg): bool
+{
+  $php = "<?php\n// สร้างโดย install.php เมื่อ " . date("Y-m-d H:i:s") . "\n// ห้ามเผยแพร่หรือ commit ไฟล์นี้ (อยู่ใน .gitignore)\nreturn " . var_export($cfg, true) . ";\n";
+  $tmp = CONFIG_FILE . ".tmp";
+  if (@file_put_contents($tmp, $php, LOCK_EX) === false) return false;
+  @chmod($tmp, 0640);
+  return @rename($tmp, CONFIG_FILE);
+}
+
+function steps_bar(string $current): void
+{
+  $steps = ["check" => "ตรวจความพร้อม", "database" => "ฐานข้อมูล", "admin" => "ผู้ดูแลระบบ", "done" => "เสร็จสิ้น"];
+  $keys = array_keys($steps);
+  $idx = array_search($current, $keys, true);
+  echo '<div class="flex flex-wrap gap-2 text-xs mb-2">';
+  foreach ($keys as $i => $k) {
+    $cls = $i < $idx ? "bg-emerald-600 text-white" : ($i === $idx ? "bg-cyan-700 text-white" : "bg-gray-200 text-gray-500");
+    echo '<span class="rounded-full px-3 py-1 ' . $cls . '">' . ($i + 1) . '. ' . e($steps[$k]) . '</span>';
+  }
+  echo '</div>';
+}
+
+// ---------------------------------------------------------------- POST handlers
+if ($isPost && $step === "database") {
+  @set_time_limit(600);
+  $old = Database::config() ?? [];
+  $c = [
+    "host" => trim((string)($_POST["host"] ?? "localhost")),
+    "port" => (int)($_POST["port"] ?? 3306) ?: 3306,
+    "name" => trim((string)($_POST["name"] ?? "")),
+    "user" => trim((string)($_POST["user"] ?? "")),
+    "pwd" => (string)($_POST["pwd"] ?? ""),
+  ];
+  // เว้นว่างรหัสผ่าน = ใช้รหัสเดิมจาก config.php (กรณีติดตั้งซ้ำ)
+  if ($c["pwd"] === "" && !empty($_POST["keep_pwd"]) && isset($old["db"]["pwd"])) $c["pwd"] = $old["db"]["pwd"];
+  $rms = [
+    "host" => trim((string)($_POST["rms_host"] ?? "")),
+    "port" => (int)($_POST["rms_port"] ?? 3306) ?: 3306,
+    "name" => trim((string)($_POST["rms_name"] ?? "")),
+    "user" => trim((string)($_POST["rms_user"] ?? "")),
+    "pwd" => (string)($_POST["rms_pwd"] ?? ""),
+  ];
+  if ($rms["pwd"] === "" && isset($old["rms"]["pwd"]) && ($old["rms"]["host"] ?? "") === $rms["host"]) $rms["pwd"] = $old["rms"]["pwd"];
+  $mode = (string)($_POST["mode"] ?? "");
+  $S["form"] = array_merge($c, ["pwd" => ""], ["rms" => array_merge($rms, ["pwd" => ""])]);
+
+  if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $c["name"])) {
+    $error = "ชื่อฐานข้อมูลใช้ได้เฉพาะ A-Z a-z 0-9 _";
+  } else {
+    try {
+      $link = db_connect($c, false);
+      [$verOk, $verText] = server_ok($link);
+      if (!$verOk) throw new RuntimeException("ต้องใช้ MariaDB 10 ขึ้นไป (พบ $verText)");
+      $link->query("CREATE DATABASE IF NOT EXISTS `{$c["name"]}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+      $link->select_db($c["name"]);
+      $tables = table_count($link, $c["name"]);
+
+      if ($tables > 0 && $mode === "") {
+        $S["need_mode"] = ["tables" => $tables, "name" => $c["name"]];
+        $error = null;
+      } else {
+        if ($mode === "fresh" && $tables > 0) {
+          if (trim((string)($_POST["confirm_name"] ?? "")) !== $c["name"]) {
+            throw new RuntimeException("พิมพ์ชื่อฐานข้อมูลเพื่อยืนยันการล้างข้อมูลไม่ถูกต้อง");
+          }
+          $link->query("SET FOREIGN_KEY_CHECKS=0");
+          $res = Database::run($link, "SELECT table_name t, table_type tt FROM information_schema.tables WHERE table_schema = ?", [$c["name"]]);
+          foreach ($res->fetch_all(MYSQLI_ASSOC) as $t) {
+            $link->query(($t["tt"] === "VIEW" ? "DROP VIEW" : "DROP TABLE") . " IF EXISTS `" . str_replace("`", "``", $t["t"]) . "`");
+          }
+          $link->query("SET FOREIGN_KEY_CHECKS=1");
+          $tables = 0;
+        }
+        $m = new Migrator($link);
+        if ($tables === 0) {
+          $m->execute((string)file_get_contents(ROOT . "/install/schema.sql"));
+          $m->execute((string)file_get_contents(ROOT . "/install/seed.sql"));
+        }
+        $r = $m->migrate("installer");
+        if (!$r["ok"]) throw new RuntimeException("รัน migration {$r["failed"]} ไม่สำเร็จ: {$r["error"]}");
+
+        $cfg = [
+          "db" => $c,
+          "rms" => $rms["host"] !== "" ? $rms : null,
+          "app" => [
+            "self_update" => !empty($_POST["self_update"]),
+            "installed_at" => $old["app"]["installed_at"] ?? date("Y-m-d H:i:s"),
+            "updated_at" => date("Y-m-d H:i:s"),
+          ],
+        ];
+        if (!write_config($cfg)) throw new RuntimeException("เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนโฟลเดอร์ระบบ");
+        $S["db_done"] = true;
+        $S["db_summary"] = ["mode" => $tables === 0 ? "fresh" : "keep", "migrations" => $r["ran"], "server" => $verText];
+        unset($S["need_mode"]);
+        header("Location: install.php?step=admin");
+        exit;
+      }
+    } catch (Throwable $e) {
+      $error = $e->getMessage();
+    }
+  }
+}
+
+if ($isPost && $step === "admin") {
+  if (empty($S["db_done"]) && !$installed) {
+    header("Location: install.php?step=database");
+    exit;
+  }
+  try {
+    $admin = new AppAdmin(Database::connect());
+    if (!empty($_POST["skip"]) && $admin->count() > 0) {
+      // ใช้บัญชีเดิม
+    } else {
+      $u = trim((string)($_POST["username"] ?? ""));
+      $problem = !AppAdmin::validUsername($u) ? "ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 _ . - ยาว 3-50 ตัว"
+        : AppAdmin::passwordProblem((string)($_POST["password"] ?? ""), (string)($_POST["password2"] ?? ""));
+      if ($problem) throw new RuntimeException($problem);
+      $admin->save($u, trim((string)($_POST["display_name"] ?? "")), (string)$_POST["password"]);
+      $S["admin_user"] = $u;
+    }
+    if (@file_put_contents(LOCK_FILE, "installed " . date("c") . "\n") === false) {
+      throw new RuntimeException("สร้างไฟล์ install.lock ไม่ได้");
+    }
+    $S["finished"] = true;
+    AppAdmin::audit("install", "ok", ["admin" => $S["admin_user"] ?? "(เดิม)", "db" => $S["db_summary"] ?? null]);
+    header("Location: install.php?step=done");
+    exit;
+  } catch (Throwable $e) {
+    $error = $e->getMessage();
+  }
+}
+
+// ---------------------------------------------------------------- views
+layout_head($installed ? "ติดตั้งซ้ำ" : "ติดตั้งระบบ", "", "", Security::isAppAdmin() ? ($_SESSION["sess_name"] ?? "") : null);
+echo '<div class="w-full max-w-3xl mx-auto">';
+steps_bar(in_array($step, ["check", "database", "admin", "done"], true) ? $step : "check");
+if ($error) alert_box(["type" => "error", "message" => $error]);
+
+if ($step === "check") {
+  $reqs = requirements();
+  $allOk = !in_array(false, array_map(fn($r) => !$r[3] || $r[1], $reqs), true);
+  card_open("fa-list-check", "ตรวจความพร้อมของเซิร์ฟเวอร์");
+  if ($installed) echo '<p class="text-xs text-amber-700 mb-3"><i class="fa-solid fa-circle-info mr-1"></i>ระบบติดตั้งแล้ว การติดตั้งซ้ำจะเขียน config.php ใหม่ เลือกได้ว่าจะคงข้อมูลเดิมหรือล้างฐานข้อมูล</p>';
+  echo '<table class="w-full text-xs text-slate-600"><tbody>';
+  foreach ($reqs as [$label, $ok, $note, $required]) {
+    $icon = $ok ? '<i class="fa-solid fa-circle-check text-emerald-600"></i>' : ($required ? '<i class="fa-solid fa-circle-xmark text-red-600"></i>' : '<i class="fa-solid fa-triangle-exclamation text-amber-600"></i>');
+    echo '<tr class="border-b border-gray-100"><td class="py-2 w-6">' . $icon . '</td><td>' . e($label) . ($required ? "" : ' <span class="text-gray-400">(ไม่บังคับ)</span>') . '</td><td class="text-gray-500">' . e($note) . '</td></tr>';
+  }
+  echo '</tbody></table>';
+  if (!$allOk) echo '<p class="text-xs text-red-700 mt-3">แก้ไขรายการที่ไม่ผ่านแล้วกดตรวจอีกครั้ง (สิทธิ์โฟลเดอร์บน Linux: <code>chown -R www-data:www-data ' . e(ROOT) . '</code>)</p>';
+  echo '<div class="mt-4 flex gap-2"><a href="install.php?step=check" class="' . BTN_GRAY . '"><i class="fa-solid fa-rotate"></i> ตรวจอีกครั้ง</a>';
+  if ($allOk) echo '<a href="install.php?step=database" class="' . BTN_PRIMARY . '">ถัดไป <i class="fa-solid fa-angle-right"></i></a>';
+  echo '</div>';
+  card_close();
+}
+
+if ($step === "database") {
+  $old = Database::config() ?? [];
+  $f = $S["form"] ?? array_merge($old["db"] ?? ["host" => "localhost", "port" => 3306, "name" => "teacher", "user" => ""], ["rms" => $old["rms"] ?? []]);
+  $need = $S["need_mode"] ?? null;
+  card_open("fa-database", "ตั้งค่าฐานข้อมูล");
+  ?>
+  <form method="post" action="install.php?step=database" class="grid grid-cols-1 md:grid-cols-2 gap-3"
+        data-busy-overlay="กำลังติดตั้งฐานข้อมูล" data-busy-steps="เชื่อมต่อฐานข้อมูล|สร้างตาราง|นำเข้าข้อมูลอ้างอิง|รัน migration|บันทึก config.php">
+    <?= Security::csrfField() ?>
+    <label class="text-xs">โฮสต์<input name="host" class="<?= INPUT ?> mt-1" value="<?= e($f["host"] ?? "localhost") ?>" required></label>
+    <label class="text-xs">พอร์ต<input name="port" type="number" class="<?= INPUT ?> mt-1" value="<?= e($f["port"] ?? 3306) ?>"></label>
+    <label class="text-xs">ชื่อฐานข้อมูล<input name="name" class="<?= INPUT ?> mt-1" value="<?= e($f["name"] ?? "teacher") ?>" required pattern="[A-Za-z0-9_]+"></label>
+    <label class="text-xs">ชื่อผู้ใช้<input name="user" class="<?= INPUT ?> mt-1" value="<?= e($f["user"] ?? "") ?>" required autocomplete="off"></label>
+    <label class="text-xs md:col-span-2">รหัสผ่าน<input name="pwd" type="password" class="<?= INPUT ?> mt-1" autocomplete="new-password"
+      <?= isset($old["db"]["pwd"]) ? 'placeholder="เว้นว่างเพื่อใช้รหัสผ่านเดิม"' : "" ?>></label>
+    <?php if (isset($old["db"]["pwd"])): ?><input type="hidden" name="keep_pwd" value="1"><?php endif ?>
+
+    <details class="md:col-span-2 text-xs border rounded p-3" <?= !empty($f["rms"]["host"]) ? "open" : "" ?>>
+      <summary class="cursor-pointer text-gray-600">ฐานข้อมูล RMS (ไม่บังคับ — เว้นว่างถ้ายังไม่มีวิธีเชื่อมต่อ)</summary>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+        <label>โฮสต์ RMS<input name="rms_host" class="<?= INPUT ?> mt-1" value="<?= e($f["rms"]["host"] ?? "") ?>"></label>
+        <label>พอร์ต<input name="rms_port" type="number" class="<?= INPUT ?> mt-1" value="<?= e($f["rms"]["port"] ?? 3306) ?>"></label>
+        <label>ชื่อฐานข้อมูล<input name="rms_name" class="<?= INPUT ?> mt-1" value="<?= e($f["rms"]["name"] ?? "rms2012") ?>"></label>
+        <label>ชื่อผู้ใช้<input name="rms_user" class="<?= INPUT ?> mt-1" value="<?= e($f["rms"]["user"] ?? "") ?>" autocomplete="off"></label>
+        <label class="md:col-span-2">รหัสผ่าน<input name="rms_pwd" type="password" class="<?= INPUT ?> mt-1" autocomplete="new-password"
+          <?= isset($old["rms"]["pwd"]) ? 'placeholder="เว้นว่างเพื่อใช้รหัสผ่านเดิม"' : "" ?>></label>
+      </div>
+    </details>
+
+    <label class="md:col-span-2 text-xs flex items-center gap-2">
+      <input type="checkbox" name="self_update" value="1" <?= ($old["app"]["self_update"] ?? true) ? "checked" : "" ?>>
+      เปิดใช้ปุ่ม “อัปเดตระบบ” จาก git ในหน้าผู้ดูแล
+    </label>
+
+    <?php if ($need): ?>
+      <div class="md:col-span-2 border border-amber-300 bg-amber-50 rounded p-3 text-xs">
+        <p class="text-amber-800 mb-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ฐานข้อมูล <b><?= e($need["name"]) ?></b> มีอยู่แล้ว <?= (int)$need["tables"] ?> ตาราง เลือกวิธีติดตั้ง:</p>
+        <label class="flex items-start gap-2 mb-2"><input type="radio" name="mode" value="keep" checked>
+          <span><b>คงข้อมูลเดิม</b> — รันเฉพาะ migration ที่ค้าง (แนะนำ)</span></label>
+        <label class="flex items-start gap-2"><input type="radio" name="mode" value="fresh">
+          <span><b class="text-red-700">ล้างฐานข้อมูลและติดตั้งใหม่</b> — ลบทุกตารางแล้วสร้างโครงสร้างใหม่ ข้อมูลเดิมหายถาวร<br>
+          พิมพ์ชื่อฐานข้อมูลเพื่อยืนยัน: <input name="confirm_name" class="<?= INPUT ?> mt-1 max-w-xs" autocomplete="off"></span></label>
+      </div>
+    <?php endif ?>
+
+    <div class="md:col-span-2 flex gap-2">
+      <a href="install.php?step=check" class="<?= BTN_GRAY ?>"><i class="fa-solid fa-angle-left"></i> ย้อนกลับ</a>
+      <button class="<?= BTN_PRIMARY ?>"><?= $need ? "ยืนยันและติดตั้ง" : "ทดสอบการเชื่อมต่อและติดตั้ง" ?> <i class="fa-solid fa-angle-right"></i></button>
+    </div>
+  </form>
+  <?php
+  card_close();
+}
+
+if ($step === "admin") {
+  if (empty($S["db_done"]) && !$installed) {
+    echo '<p class="text-xs">กรุณาตั้งค่าฐานข้อมูลก่อน <a class="text-cyan-700 hover:underline" href="install.php?step=database">ไปขั้นตอนฐานข้อมูล</a></p>';
+  } else {
+    $sum = $S["db_summary"] ?? null;
+    if ($sum) {
+      alert_box(["type" => "ok", "message" => ($sum["mode"] === "fresh" ? "สร้างฐานข้อมูลใหม่" : "ใช้ฐานข้อมูลเดิม") . " บน " . $sum["server"]
+        . " และรัน migration " . count($sum["migrations"]) . " รายการ", "detail" => implode("\n", $sum["migrations"])]);
+    }
+    $admins = (new AppAdmin(Database::connect()))->all();
+    card_open("fa-user-shield", "ตั้งค่าผู้ดูแลระบบ");
+    if ($admins) {
+      echo '<p class="text-xs text-gray-600 mb-2">มีบัญชีผู้ดูแลอยู่แล้ว: ' . e(implode(", ", array_column($admins, "username"))) . '</p>';
+      echo '<form method="post" action="install.php?step=admin" class="mb-4">' . Security::csrfField()
+        . '<input type="hidden" name="skip" value="1"><button class="' . BTN_GRAY . '">ใช้บัญชีเดิม ไม่เพิ่ม <i class="fa-solid fa-angle-right"></i></button></form>'
+        . '<p class="text-xs text-gray-500 mb-2">หรือเพิ่มบัญชีใหม่ / ตั้งรหัสผ่านใหม่ให้บัญชีเดิม:</p>';
+    }
+    ?>
+    <form method="post" action="install.php?step=admin" class="grid grid-cols-1 md:grid-cols-2 gap-3" autocomplete="off">
+      <?= Security::csrfField() ?>
+      <label class="text-xs">ชื่อผู้ใช้<input name="username" class="<?= INPUT ?> mt-1" value="admin" required pattern="[A-Za-z0-9_.\-]{3,50}"></label>
+      <label class="text-xs">ชื่อที่แสดง<input name="display_name" class="<?= INPUT ?> mt-1" value="ผู้ดูแลระบบ"></label>
+      <label class="text-xs">รหัสผ่าน (อย่างน้อย 8 ตัว)<input name="password" type="password" class="<?= INPUT ?> mt-1" required minlength="8" autocomplete="new-password"></label>
+      <label class="text-xs">ยืนยันรหัสผ่าน<input name="password2" type="password" class="<?= INPUT ?> mt-1" required minlength="8" autocomplete="new-password"></label>
+      <div class="md:col-span-2"><button class="<?= BTN_GREEN ?>"><i class="fa-solid fa-floppy-disk"></i> บันทึกและเสร็จสิ้น</button></div>
+    </form>
+    <?php
+    card_close();
+  }
+}
+
+if ($step === "done") {
+  $S = [];
+  card_open("fa-circle-check", "ติดตั้งเสร็จสิ้น");
+  ?>
+  <p class="text-xs text-gray-600">สร้าง <code>config.php</code> และ <code>install.lock</code> แล้ว การเปิดหน้านี้อีกครั้งต้องเข้าสู่ระบบผู้ดูแลก่อน</p>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <a href="./" class="<?= BTN_PRIMARY ?>"><i class="fa-solid fa-house"></i> ไปหน้าหลัก</a>
+    <a href="system/?p=login" class="<?= BTN_GREEN ?>"><i class="fa-solid fa-user-shield"></i> เข้าสู่ระบบผู้ดูแล</a>
+  </div>
+  <?php
+  card_close();
+}
+echo '</div>';
+layout_foot("");

@@ -1,0 +1,13 @@
+# ---- teacher@RVC: ความปลอดภัยของ Apache ----
+Options -Indexes
+
+# ไฟล์ตั้งค่าและไฟล์ระบบที่ห้ามเปิดจากเว็บ
+<FilesMatch "^(config\.php|config\..*\.php|install\.lock|package(-lock)?\.json|tailwind\.config\.js|composer\.(json|lock)|.*\.(sql|zip|bak|log|md|env))$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+# โฟลเดอร์ที่ห้ามเปิดจากเว็บ (มี .htaccess ของตัวเองด้วย เผื่อ RedirectMatch ใช้ไม่ได้)
+RedirectMatch 404 (?i)(^|/)(\.git|documents|database|migrations|install|logs|node_modules|ai|ai2|models|src)(/|$)

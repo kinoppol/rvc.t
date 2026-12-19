@@ -1,0 +1,68 @@
+@font-face {
+	font-family: Sarabun;
+	src: url("../fonts/Sarabun-Regular.ttf");
+}
+
+* {
+	font-family: Sarabun;
+}
+
+.ilink {
+	cursor: pointer;
+}
+
+tr.group,
+tr.group:hover {
+  background-color: rgba(0, 0, 0, 0.1) !important;
+}
+ 
+:root.dark tr.group,
+:root.dark tr.group:hover {
+  background-color: rgba(0, 0, 0, 0.75) !important;
+}
+
+span[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  width: 60%;
+  padding: 4px;
+  top: -100%;
+  left: 0;
+	border: 1px solid red;
+}
+
+table.dataTable thead .sorting:before, table.dataTable thead .sorting_asc:before, table.dataTable thead .sorting_desc:before, table.dataTable thead .sorting_asc_disabled:before, table.dataTable thead .sorting_desc_disabled:before {
+  right: 1em;
+  content: "\02C6" !important;
+}
+
+table.dataTable thead .sorting:after, table.dataTable thead .sorting_asc:after, table.dataTable thead .sorting_desc:after, table.dataTable thead .sorting_asc_disabled:after, table.dataTable thead .sorting_desc_disabled:after {
+  right: 0.5em;
+  content: "\02C7" !important;
+}
+
+/* summary */
+summary {
+  display: block;
+  padding: 0px;
+}
+
+summary::before {
+  display: "inline-block";
+  content: '▶️';
+  color: gray;
+  transition: 0.2s;
+}
+
+details {
+  border: 1px solid gray;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+details[open] > summary::before {
+  transform: rotate(90deg);
+  color: red;
+}
+
+.tooltip_templates { display: none; }

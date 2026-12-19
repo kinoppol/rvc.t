@@ -1,0 +1,19 @@
+{
+  "name": "t.rvc.ac.th",
+  "version": "1.0.0",
+  "description": "Teacher@rvc",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "tw:build": "npx @tailwindcss/cli -i ./src/input.css -o ./assets/css/output.css",
+    "tw:watch": "npx @tailwindcss/cli -i ./src/input.css -o ./assets/css/output.css --watch"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@tailwindcss/cli": "^4.1.12",
+    "@tailwindcss/vite": "^4.1.12",
+    "tailwindcss": "^4.1.12"
+  }
+}

@@ -1,0 +1,425 @@
+<?php
+/**
+ * หน้าผู้ดูแลระบบ: เข้าสู่ระบบ, Migrations, อัปเดตระบบจาก git, บัญชีผู้ดูแล, ประวัติการดำเนินการ
+ * ทุกหน้า (ยกเว้น login) จำกัดเฉพาะผู้ดูแลระบบที่สร้างจาก install.php
+ */
+require_once __DIR__ . "/../auto_load.php";
+require_once __DIR__ . "/layout.php";
+
+const BASE = "../";
+$p = (string)($_GET["p"] ?? "home");
+$isPost = $_SERVER["REQUEST_METHOD"] === "POST";
+
+function go(string $p, array $q = []): void
+{
+  header("Location: ?" . http_build_query(["p" => $p] + $q));
+  exit;
+}
+
+function flash(string $type, string $message, string $detail = ""): void
+{
+  $_SESSION["sys_flash"] = ["type" => $type, "message" => $message, "detail" => $detail];
+}
+
+function take_flash(): ?array
+{
+  $f = $_SESSION["sys_flash"] ?? null;
+  unset($_SESSION["sys_flash"]);
+  return $f;
+}
+
+function sidebar(string $active): string
+{
+  $items = [
+    ["home", "fa-gauge", "ภาพรวม"],
+    ["migrations", "fa-database", "Migrations ฐานข้อมูล"],
+    ["update", "fa-cloud-arrow-down", "อัปเดตระบบ"],
+    ["admins", "fa-user-shield", "บัญชีผู้ดูแลระบบ"],
+    ["log", "fa-clock-rotate-left", "ประวัติการดำเนินการ"],
+  ];
+  $h = '<h4 class="mt-2 ml-2 mb-2 text-red-900">ผู้ดูแลระบบ</h4><div class="border border-transparent bg-gray-100 rounded-md text-xs">';
+  foreach ($items as [$key, $icon, $label]) {
+    $cls = $key === $active ? "text-red-900 font-bold" : "hover:text-red-900";
+    $h .= '<p class="my-2"><a class="ml-4 ' . $cls . '" href="?p=' . $key . '"><i class="fa-solid ' . $icon . ' mr-1 text-slate-400 w-4"></i> ' . e($label) . '</a></p>';
+  }
+  $h .= '</div><h4 class="mt-5 ml-2 mb-2 text-red-900">ระบบหลัก</h4><div class="border border-transparent bg-gray-100 rounded-md text-xs">'
+    . '<p class="my-2"><a class="ml-4 hover:text-red-900" href="../"><i class="fa-solid fa-angle-right mr-1 text-slate-400"></i> กลับหน้าหลัก Teacher@RVC</a></p>'
+    . '<p class="my-2"><a class="ml-4 hover:text-red-900" href="../install.php"><i class="fa-solid fa-angle-right mr-1 text-slate-400"></i> ตัวติดตั้ง (install.php)</a></p></div>';
+  return $h;
+}
+
+function page(string $title, string $active, callable $body): void
+{
+  layout_head($title, BASE, sidebar($active), $_SESSION["sess_name"] ?? "", "?p=logout");
+  alert_box(take_flash());
+  $body();
+  layout_foot(BASE);
+}
+
+// ---------------------------------------------------------------- ตรวจ CSRF ทุก POST
+if ($isPost && !Security::csrfValid()) {
+  flash("error", "หน้าเว็บหมดอายุ กรุณาลองใหม่อีกครั้ง");
+  go($p === "login" ? "login" : "home");
+}
+
+// ---------------------------------------------------------------- login / logout
+if ($p === "login") {
+  if (Security::isAppAdmin()) go("home");
+  $error = null;
+  $username = trim((string)($_POST["username"] ?? ""));
+  if ($isPost) {
+    if (Security::loginBlocked("app_admin", $username)) {
+      $error = "เข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอ 15 นาที";
+    } else {
+      $admin = new AppAdmin();
+      $a = $admin->verify($username, (string)($_POST["password"] ?? ""));
+      if ($a) {
+        $admin->startSession($a);
+        AppAdmin::audit("login", "ok");
+        go((string)($_GET["next"] ?? "") === "install" ? "home" : "home");
+      }
+      Security::loginFailed("app_admin", $username);
+      AppAdmin::audit("login", "fail", "username: " . $username);
+      $error = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
+    }
+  }
+  layout_head("เข้าสู่ระบบผู้ดูแล", BASE);
+  ?>
+  <div class="bg-white shadow-md rounded px-8 pt-8 pb-8 my-4 flex flex-col w-full md:w-1/2 mx-auto">
+    <form method="post" class="mx-auto w-full md:w-2/3">
+      <?= Security::csrfField() ?>
+      <div class="text-center mb-6 text-cyan-800"><i class="fa-solid fa-user-shield fa-2x"></i>
+        <p class="mt-2 font-semibold">ผู้ดูแลระบบ</p></div>
+      <?php if ($error): ?><div class="mb-4 text-center text-red-600"><?= e($error) ?></div><?php endif ?>
+      <div class="mb-4 text-center">
+        <label class="block text-sm font-bold mb-2" for="username">ชื่อผู้ใช้</label>
+        <input class="<?= INPUT ?> text-center" id="username" name="username" value="<?= e($username) ?>" autocomplete="username" required autofocus>
+      </div>
+      <div class="mb-6 text-center">
+        <label class="block text-sm font-bold mb-2" for="password">รหัสผ่าน</label>
+        <input class="<?= INPUT ?> text-center" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="text-center"><button class="<?= BTN_GREEN ?>"><i class="fa-solid fa-right-to-bracket"></i> เข้าสู่ระบบ</button></div>
+    </form>
+  </div>
+  <?php
+  layout_foot(BASE);
+  exit;
+}
+
+if (!Security::isAppAdmin()) {
+  if ($isPost) http_response_code(403);
+  go("login");
+}
+
+if ($p === "logout" && $isPost) {
+  AppAdmin::audit("logout", "ok");
+  $_SESSION = [];
+  session_destroy();
+  header("Location: ../");
+  exit;
+}
+
+$actor = (string)$_SESSION["sess_app_admin"];
+
+// ---------------------------------------------------------------- actions (POST → redirect)
+if ($isPost) {
+  switch ($p) {
+    case "migrate_run":
+      @set_time_limit(300);
+      session_write_close();
+      $r = (new Migrator())->migrate($actor);
+      session_start();
+      AppAdmin::audit("migrate", $r["ok"] ? "ok" : "fail", $r);
+      if ($r["ok"]) flash("ok", $r["ran"] ? "รัน migration สำเร็จ " . count($r["ran"]) . " รายการ" : "ไม่มี migration ที่ค้าง", implode("\n", $r["ran"]));
+      else flash("error", "รัน migration {$r["failed"]} ไม่สำเร็จ (รันสำเร็จก่อนหน้า " . count($r["ran"]) . " รายการ)", $r["error"]);
+      go("migrations");
+
+    case "migrate_rollback":
+      @set_time_limit(300);
+      $r = (new Migrator())->rollback();
+      AppAdmin::audit("migrate_rollback", $r["ok"] ? "ok" : "fail", $r);
+      if ($r["ok"]) flash("ok", $r["ran"] ? "ย้อนกลับสำเร็จ " . count($r["ran"]) . " รายการ" : "ไม่มีรายการให้ย้อนกลับ", implode("\n", $r["ran"]));
+      else flash("error", "ย้อนกลับไม่สำเร็จ", $r["error"]);
+      go("migrations");
+
+    case "updatecheck":
+      @set_time_limit(180);
+      session_write_close();
+      $u = new SelfUpdate();
+      $why = $u->unavailable() ?? $u->permissionProblem();
+      $r = $why ? ["ok" => false, "output" => "", "hint" => $why] : $u->check();
+      session_start();
+      $_SESSION["sys_update_check"] = $r + ["at" => date("Y-m-d H:i:s")];
+      if ($r["ok"]) flash(count($r["commits"]) ? "info" : "ok", count($r["commits"]) ? "มีอัปเดตใหม่ " . count($r["commits"]) . " รายการ" : "ระบบเป็นรุ่นล่าสุดแล้ว");
+      else flash("error", "ตรวจอัปเดตไม่สำเร็จ" . ($r["hint"] ? ": " . $r["hint"] : ""), $r["output"]);
+      go("update");
+
+    case "updaterun":
+      @set_time_limit(300);
+      session_write_close();
+      $u = new SelfUpdate();
+      $why = $u->unavailable() ?? $u->permissionProblem();
+      $r = $why ? ["ok" => false, "output" => "", "hint" => $why] : $u->update();
+      $mig = null;
+      if ($r["ok"]) {
+        $mig = (new Migrator())->migrate($actor);
+      }
+      session_start();
+      unset($_SESSION["sys_update_check"]);
+      AppAdmin::audit("self_update", $r["ok"] && (!$mig || $mig["ok"]) ? "ok" : "fail", ["update" => $r, "migrate" => $mig]);
+      if (!$r["ok"]) flash("error", "อัปเดตไม่สำเร็จ" . ($r["hint"] ? ": " . $r["hint"] : ""), $r["output"]);
+      elseif ($mig && !$mig["ok"]) flash("warn", "อัปเดตโค้ดเป็น {$r["after"]} แล้ว แต่ migration {$mig["failed"]} ไม่สำเร็จ", $mig["error"]);
+      else flash("ok", "อัปเดตจาก {$r["before"]} เป็น {$r["after"]} สำเร็จ" . ($mig["ran"] ? " และรัน migration " . count($mig["ran"]) . " รายการ" : ""), $r["output"]);
+      go("update");
+
+    case "admin_save":
+      $username = trim((string)($_POST["username"] ?? ""));
+      $display = trim((string)($_POST["display_name"] ?? ""));
+      $pwd = (string)($_POST["password"] ?? "");
+      $problem = !AppAdmin::validUsername($username) ? "ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 _ . - ยาว 3-50 ตัว" : AppAdmin::passwordProblem($pwd, (string)($_POST["password2"] ?? ""));
+      if ($problem) { flash("error", $problem); go("admins"); }
+      $admin = new AppAdmin();
+      $exists = $admin->find($username);
+      $admin->save($username, $display, $pwd);
+      AppAdmin::audit($exists ? "admin_reset" : "admin_add", "ok", $username);
+      flash("ok", ($exists ? "เปลี่ยนรหัสผ่านของ " : "เพิ่มผู้ดูแล ") . $username . " แล้ว");
+      go("admins");
+
+    case "admin_toggle":
+      $id = (int)($_POST["id"] ?? 0);
+      $active = ($_POST["active"] ?? "") === "1";
+      $admin = new AppAdmin();
+      if (!$active && $admin->count() <= 1) { flash("error", "ต้องมีผู้ดูแลที่ใช้งานได้อย่างน้อย 1 บัญชี"); go("admins"); }
+      $admin->setActive($id, $active);
+      AppAdmin::audit($active ? "admin_enable" : "admin_disable", "ok", "id " . $id);
+      flash("ok", $active ? "เปิดใช้งานบัญชีแล้ว" : "ปิดใช้งานบัญชีแล้ว");
+      go("admins");
+  }
+  go("home");
+}
+
+// ---------------------------------------------------------------- pages (GET)
+switch ($p) {
+  case "migrations":
+    $m = new Migrator();
+    $rows = $m->status();
+    $pending = count(array_filter($rows, fn($r) => !$r["applied"]));
+    $view = (string)($_GET["view"] ?? "");
+    page("Migrations ฐานข้อมูล", "migrations", function () use ($m, $rows, $pending, $view) {
+      if ($view !== "" && ($src = $m->source($view)) !== null) {
+        card_open("fa-file-code", $view . ".sql", '<a href="?p=migrations" class="text-xs text-cyan-700 hover:underline">ปิด</a>');
+        echo '<pre class="out text-xs bg-gray-50 border rounded p-3 max-h-96 overflow-auto">' . e($src) . '</pre>';
+        card_close();
+      }
+      $lastBatch = max(array_map(fn($r) => (int)($r["batch"] ?? 0), $rows) ?: [0]);
+      card_open("fa-database", "สถานะ migration",
+        '<span class="text-xs ' . ($pending ? "text-amber-700" : "text-emerald-700") . '">' . ($pending ? "ค้าง $pending รายการ" : "เป็นปัจจุบัน") . '</span>');
+      ?>
+      <p class="text-xs text-gray-500 mb-3">ไฟล์ migration อยู่ในโฟลเดอร์ <code>migrations/</code> ตั้งชื่อ <code>YYYYMMDD_HHMMSS_คำอธิบาย.sql</code>
+        แบ่งส่วนด้วย <code>-- @up</code> และ <code>-- @down</code> — นักพัฒนาเพิ่มไฟล์ผ่าน git แล้วผู้ดูแลกดรันที่หน้านี้</p>
+      <div class="overflow-x-auto">
+      <table class="w-full text-xs text-slate-600">
+        <thead><tr class="border-b text-left text-slate-500"><th class="py-2">#</th><th>Migration</th><th>สถานะ</th><th>Batch</th><th>รันเมื่อ</th><th>โดย</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $i => $r): ?>
+          <tr class="border-b border-gray-100">
+            <td class="py-2"><?= $i + 1 ?></td>
+            <td class="font-mono"><?= e($r["name"]) ?></td>
+            <td>
+              <?php if (!empty($r["missing"])): ?><span class="text-red-600"><i class="fa-solid fa-file-circle-xmark"></i> ไม่พบไฟล์</span>
+              <?php elseif ($r["applied"]): ?><span class="text-emerald-700"><i class="fa-solid fa-check"></i> รันแล้ว</span>
+                <?php if ($r["changed"]): ?><span class="text-amber-700 ml-1" title="ไฟล์ถูกแก้หลังรันแล้ว"><i class="fa-solid fa-triangle-exclamation"></i> ไฟล์เปลี่ยน</span><?php endif ?>
+              <?php else: ?><span class="text-amber-700"><i class="fa-solid fa-hourglass-half"></i> รอรัน</span><?php endif ?>
+            </td>
+            <td><?= e($r["batch"] ?? "-") ?></td>
+            <td><?= e($r["applied_at"] ?? "-") ?></td>
+            <td><?= e($r["applied_by"] ?? "") ?></td>
+            <td class="text-right"><?php if (empty($r["missing"])): ?><a class="text-cyan-700 hover:underline" href="?p=migrations&view=<?= urlencode($r["name"]) ?>">ดู SQL</a><?php endif ?></td>
+          </tr>
+        <?php endforeach ?>
+        <?php if (!$rows): ?><tr><td colspan="7" class="py-4 text-center text-gray-400">ยังไม่มีไฟล์ migration</td></tr><?php endif ?>
+        </tbody>
+      </table>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <form method="post" action="?p=migrate_run" data-busy-overlay="กำลังปรับโครงสร้างฐานข้อมูล"
+              data-busy-steps="อ่านไฟล์ migration|รันคำสั่ง SQL|บันทึกประวัติ">
+          <?= Security::csrfField() ?>
+          <button class="<?= BTN_GREEN ?>" <?= $pending ? "" : "disabled" ?>
+                  data-confirm-click="รัน migration ที่ค้าง <?= $pending ?> รายการ? ควรสำรองฐานข้อมูลก่อน">
+            <i class="fa-solid fa-play"></i> รัน migration ที่ค้าง (<?= $pending ?>)</button>
+        </form>
+        <form method="post" action="?p=migrate_rollback" data-busy-overlay="กำลังย้อนกลับ migration" data-busy-steps="รันส่วน @down|ลบประวัติ">
+          <?= Security::csrfField() ?>
+          <button class="<?= BTN_RED ?>" <?= $lastBatch ? "" : "disabled" ?>
+                  data-confirm-click="ย้อนกลับ migration batch ล่าสุด (<?= $lastBatch ?>)? ข้อมูลในตารางที่ถูกลบจะหายถาวร">
+            <i class="fa-solid fa-rotate-left"></i> ย้อนกลับ batch ล่าสุด</button>
+        </form>
+      </div>
+      <?php
+      card_close();
+    });
+    break;
+
+  case "update":
+    $u = new SelfUpdate();
+    $why = $u->unavailable();
+    $perm = $why ? null : $u->permissionProblem();
+    $st = $why ? null : $u->status();
+    $check = $_SESSION["sys_update_check"] ?? null;
+    $history = AppAdmin::auditLog(10, "self_update");
+    page("อัปเดตระบบ", "update", function () use ($u, $why, $perm, $st, $check, $history) {
+      card_open("fa-cloud-arrow-down", "อัปเดตระบบจาก git");
+      if ($why): ?>
+        <div class="text-amber-800 bg-amber-50 border border-amber-300 rounded p-3 mb-3"><i class="fa-solid fa-triangle-exclamation mr-1"></i><?= e($why) ?></div>
+        <p class="text-xs text-gray-600">อัปเดตด้วยตนเองบนเซิร์ฟเวอร์ (ในนามบัญชีเว็บ):</p>
+        <pre class="out text-xs bg-gray-50 border rounded p-3 mt-2">sudo -u www-data git -C <?= e($u->root()) ?> fetch --prune origin
+sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
+        <p class="text-xs text-gray-600 mt-2">จากนั้นเปิดหน้า <a class="text-cyan-700 hover:underline" href="?p=migrations">Migrations</a> เพื่อรันการปรับโครงสร้างฐานข้อมูล</p>
+      <?php else: ?>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div><span class="text-gray-500">รุ่นปัจจุบัน:</span>
+            <?php if ($st["has_commit"]): ?><span class="font-mono"><?= e($st["hash"]) ?></span> <?= e($st["subject"]) ?>
+              <div class="text-gray-400"><?= e($st["author"]) ?> · <?= e($st["date"]) ?></div>
+            <?php else: ?><span class="text-gray-400">ยังไม่มี commit</span><?php endif ?></div>
+          <div><span class="text-gray-500">Branch:</span> <span class="font-mono"><?= e($st["branch"]) ?> → <?= e($st["upstream"]) ?></span></div>
+        </div>
+        <?php if ($perm): ?>
+          <div class="text-red-800 bg-red-50 border border-red-300 rounded p-3 mt-3"><i class="fa-solid fa-lock mr-1"></i><pre class="out inline"><?= e($perm) ?></pre></div>
+        <?php endif ?>
+        <?php if ($st["dirty"]): ?>
+          <div class="text-amber-800 bg-amber-50 border border-amber-300 rounded p-3 mt-3 text-xs">
+            <i class="fa-solid fa-triangle-exclamation mr-1"></i>ไฟล์ที่ถูกแก้บนเซิร์ฟเวอร์และจะถูกทับเมื่ออัปเดต:
+            <pre class="out mt-1"><?= e(implode("\n", $st["dirty"])) ?></pre></div>
+        <?php endif ?>
+        <?php if ($check && !empty($check["commits"])): ?>
+          <div class="mt-3 text-xs"><span class="text-gray-500">รายการที่ยังไม่มี (ตรวจเมื่อ <?= e($check["at"]) ?>):</span>
+            <ul class="mt-1 list-disc list-inside">
+              <?php foreach ($check["commits"] as $c): ?><li><span class="font-mono"><?= e($c["hash"]) ?></span> <?= e($c["subject"]) ?> <span class="text-gray-400">— <?= e($c["author"]) ?>, <?= e($c["date"]) ?></span></li><?php endforeach ?>
+            </ul></div>
+        <?php endif ?>
+        <div class="flex flex-wrap gap-2 mt-4">
+          <form method="post" action="?p=updatecheck" data-busy-overlay="กำลังตรวจหาอัปเดต"
+                data-busy-steps="เชื่อมต่อ remote|ดึงข้อมูล commit ล่าสุด (git fetch)|เปรียบเทียบกับรุ่นปัจจุบัน">
+            <?= Security::csrfField() ?>
+            <button class="<?= BTN_PRIMARY ?>" <?= $perm ? "disabled" : "" ?>><i class="fa-solid fa-magnifying-glass"></i> ตรวจอัปเดต</button>
+          </form>
+          <form method="post" action="?p=updaterun" data-busy-overlay="กำลังอัปเดตระบบ"
+                data-busy-steps="ดึงโค้ดล่าสุด (git fetch)|อัปเดตไฟล์ (git reset --hard)|ล้างแคช OPcache|ปรับโครงสร้างฐานข้อมูล (migration)|บันทึกประวัติการอัปเดต">
+            <?= Security::csrfField() ?>
+            <button class="<?= BTN_GREEN ?>" <?= $perm ? "disabled" : "" ?>
+                    data-confirm-click="อัปเดตระบบเป็นรุ่นล่าสุด? ไฟล์ที่แก้บนเซิร์ฟเวอร์จะถูกทับ และย้อนคืนไม่ได้">
+              <i class="fa-solid fa-cloud-arrow-down"></i> อัปเดตตอนนี้</button>
+          </form>
+        </div>
+      <?php endif;
+      card_close();
+
+      card_open("fa-clock-rotate-left", "ประวัติการอัปเดต");
+      if (!$history) echo '<p class="text-xs text-gray-400">ยังไม่มีประวัติ</p>';
+      foreach ($history as $h) {
+        $d = json_decode((string)$h["detail"], true) ?: [];
+        $upd = $d["update"] ?? [];
+        echo '<details class="border-b border-gray-100 py-2 text-xs"><summary class="cursor-pointer">'
+          . '<span class="' . ($h["result"] === "ok" ? "text-emerald-700" : "text-red-700") . '">' . ($h["result"] === "ok" ? "สำเร็จ" : "ไม่สำเร็จ") . '</span> · '
+          . e($h["created_at"]) . ' · ' . e($h["actor"]) . (isset($upd["before"]) ? ' · <span class="font-mono">' . e($upd["before"]) . ' → ' . e($upd["after"]) . '</span>' : '')
+          . '</summary><pre class="out mt-2 bg-gray-50 p-2 rounded">' . e(trim(($upd["output"] ?? "") . "\n" . ($upd["hint"] ?? ""))) . '</pre></details>';
+      }
+      card_close();
+    });
+    break;
+
+  case "admins":
+    $list = (new AppAdmin())->all();
+    page("บัญชีผู้ดูแลระบบ", "admins", function () use ($list) {
+      card_open("fa-user-shield", "บัญชีผู้ดูแลระบบ");
+      ?>
+      <table class="w-full text-xs text-slate-600">
+        <thead><tr class="border-b text-left text-slate-500"><th class="py-2">ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>สถานะ</th><th>เข้าระบบล่าสุด</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($list as $a): ?>
+          <tr class="border-b border-gray-100">
+            <td class="py-2 font-mono"><?= e($a["username"]) ?></td>
+            <td><?= e($a["display_name"]) ?></td>
+            <td><?= (int)$a["is_active"] ? '<span class="text-emerald-700">ใช้งาน</span>' : '<span class="text-gray-400">ปิดใช้งาน</span>' ?></td>
+            <td><?= e($a["last_login_at"] ?? "-") ?></td>
+            <td class="text-right">
+              <form method="post" action="?p=admin_toggle" class="inline">
+                <?= Security::csrfField() ?>
+                <input type="hidden" name="id" value="<?= (int)$a["id"] ?>">
+                <input type="hidden" name="active" value="<?= (int)$a["is_active"] ? "0" : "1" ?>">
+                <button class="text-cyan-700 hover:underline" <?= (int)$a["is_active"] ? 'data-confirm-click="ปิดใช้งานบัญชี ' . e($a["username"]) . '?"' : "" ?>>
+                  <?= (int)$a["is_active"] ? "ปิดใช้งาน" : "เปิดใช้งาน" ?></button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach ?>
+        </tbody>
+      </table>
+      <?php
+      card_close();
+      card_open("fa-user-plus", "เพิ่มผู้ดูแล / เปลี่ยนรหัสผ่าน");
+      ?>
+      <form method="post" action="?p=admin_save" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-2xl" autocomplete="off">
+        <?= Security::csrfField() ?>
+        <label class="text-xs">ชื่อผู้ใช้ <span class="text-gray-400">(ถ้ามีอยู่แล้วจะเป็นการเปลี่ยนรหัสผ่าน)</span>
+          <input name="username" class="<?= INPUT ?> mt-1" required pattern="[A-Za-z0-9_.\-]{3,50}"></label>
+        <label class="text-xs">ชื่อที่แสดง<input name="display_name" class="<?= INPUT ?> mt-1"></label>
+        <label class="text-xs">รหัสผ่าน (อย่างน้อย 8 ตัว)<input name="password" type="password" class="<?= INPUT ?> mt-1" required minlength="8" autocomplete="new-password"></label>
+        <label class="text-xs">ยืนยันรหัสผ่าน<input name="password2" type="password" class="<?= INPUT ?> mt-1" required minlength="8" autocomplete="new-password"></label>
+        <div><button class="<?= BTN_GREEN ?>"><i class="fa-solid fa-floppy-disk"></i> บันทึก</button></div>
+      </form>
+      <?php
+      card_close();
+    });
+    break;
+
+  case "log":
+    $rows = AppAdmin::auditLog(200);
+    page("ประวัติการดำเนินการ", "log", function () use ($rows) {
+      card_open("fa-clock-rotate-left", "ประวัติการดำเนินการล่าสุด 200 รายการ");
+      ?>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-slate-600">
+        <thead><tr class="border-b text-left text-slate-500"><th class="py-2">เวลา</th><th>ผู้ดำเนินการ</th><th>การกระทำ</th><th>ผล</th><th>IP</th><th>รายละเอียด</th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $r): ?>
+          <tr class="border-b border-gray-100 align-top">
+            <td class="py-2 whitespace-nowrap"><?= e($r["created_at"]) ?></td><td><?= e($r["actor"]) ?></td><td><?= e($r["action"]) ?></td>
+            <td class="<?= $r["result"] === "ok" ? "text-emerald-700" : "text-red-700" ?>"><?= e($r["result"]) ?></td><td><?= e($r["ip"]) ?></td>
+            <td><?php if ($r["detail"] !== null && $r["detail"] !== ""): ?><details><summary class="cursor-pointer text-cyan-700">ดู</summary><pre class="out mt-1 bg-gray-50 p-2 rounded max-w-xl"><?= e($r["detail"]) ?></pre></details><?php endif ?></td>
+          </tr>
+        <?php endforeach ?>
+        </tbody>
+      </table></div>
+      <?php
+      card_close();
+    });
+    break;
+
+  default:
+    $m = new Migrator();
+    $pending = count($m->pending());
+    $u = new SelfUpdate();
+    $why = $u->unavailable();
+    page("ภาพรวม", "home", function () use ($pending, $why) {
+      $cfg = Database::config() ?? [];
+      card_open("fa-gauge", "ภาพรวมระบบ");
+      ?>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <a href="?p=migrations" class="block border rounded-lg p-4 hover:border-cyan-600">
+          <i class="fa-solid fa-database text-cyan-700 mr-1"></i> Migrations
+          <div class="mt-2 text-lg <?= $pending ? "text-amber-700" : "text-emerald-700" ?>"><?= $pending ? "ค้าง $pending รายการ" : "เป็นปัจจุบัน" ?></div></a>
+        <a href="?p=update" class="block border rounded-lg p-4 hover:border-cyan-600">
+          <i class="fa-solid fa-cloud-arrow-down text-cyan-700 mr-1"></i> อัปเดตระบบ
+          <div class="mt-2 <?= $why ? "text-gray-500" : "text-emerald-700 text-lg" ?>"><?= $why ? e($why) : "พร้อมใช้งาน" ?></div></a>
+        <div class="border rounded-lg p-4">
+          <i class="fa-solid fa-server text-cyan-700 mr-1"></i> สภาพแวดล้อม
+          <div class="mt-2 text-gray-600">PHP <?= e(PHP_VERSION) ?> · <?= e(Database::connect()->server_info) ?></div>
+          <div class="text-gray-600">ฐานข้อมูล: <?= e($cfg["db"]["name"] ?? "") ?> · RMS: <?= !empty($cfg["rms"]["host"]) ? "ตั้งค่าแล้ว" : '<span class="text-amber-700">ยังไม่ตั้งค่า</span>' ?></div>
+        </div>
+      </div>
+      <?php
+      card_close();
+    });
+}

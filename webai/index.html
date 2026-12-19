@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแนะแนวและประชาสัมพันธ์อัจฉริยะ - วิทยาลัยอาชีวศึกษาร้อยเอ็ด "RVC Smart Career PR System"</title>
+
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js"></script>
+</head>
+
+<body>
+    <div class="accessibility-controls">
+        <button class="accessibility-btn" onclick="toggleContrast()" title="เปลี่ยนคอนทราสต์">🔆</button>
+        <button class="accessibility-btn" onclick="toggleTextSize()" title="เปลี่ยนขนาดตัวอักษร">📝</button>
+    </div>
+
+    <div class="container">
+        <!-- Landing Page -->
+        <div class="landing-page" id="landingPage">
+            <!-- Hero Section -->
+            <div class="hero-section">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRgc3QNAMHyZ5nIRF2ATn9jOJCFG9vdmpaww&s"
+                    alt="โลโก้วิทยาลัยอาชีวศึกษาร้อยเอ็ด"
+                    style="width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 20px; display: block; box-shadow: 0 10px 30px rgba(30,64,175,0.3); animation: pulse 2s infinite;"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="logo-placeholder" style="display: none;">ROI</div>
+                <h1 class="main-title">ระบบแนะแนวและประชาสัมพันธ์อัจฉริยะ<br>วิทยาลัยอาชีวศึกษาร้อยเอ็ด</h1>
+                <p class="subtitle">"RVC Smart Career PR System"</p>
+                <p class="credit">ผู้จัดทำ: นางสาวสุภาดา คำตา (ครูแผนกเทคโนโลยีสารสนเทศ วิทยาลัยอาชีวศึกษาร้อยเอ็ด)</p>
+            </div>
+
+            <!-- Introduction Content -->
+            <div class="intro-content">
+                <h2 class="intro-title">🎯 ค้นพบความถนัดของคุณ</h2>
+                <p class="intro-text">
+                    แบบทดสอบนี้จะช่วยประเมินความถนัดด้านอาชีพของคุณ
+                    เพื่อแนะนำสาขาวิชาที่เหมาะสมในวิทยาลัยอาชีวศึกษาร้อยเอ็ด
+                    ใช้เวลาเพียง 10-15 นาที คุณจะได้รับคำแนะนำสาขาที่ตรงกับความสนใจและความสามารถของคุณ
+                </p>
+                <p class="intro-text">
+                    <strong>🔒 ความเป็นส่วนตัว:</strong> ข้อมูลของคุณจะถูกเก็บเฉพาะในอุปกรณ์นี้เท่านั้น
+                    ไม่มีการส่งข้อมูลออกไปภายนอก
+                </p>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-title">วิเคราะห์แม่นยำ</div>
+                    <div class="feature-desc">ประเมินความถนัด 7 ด้านหลัก ด้วยคำถาม 40 ข้อที่ออกแบบมาเป็นพิเศษ</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎓</div>
+                    <div class="feature-title">แนะนำสาขาเฉพาะ</div>
+                    <div class="feature-desc">ได้รับคำแนะนำสาขาวิชาที่ตรงกับความถนัดในวิทยาลัยอาชีวศึกษาร้อยเอ็ด</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📱</div>
+                    <div class="feature-title">ใช้งานง่าย</div>
+                    <div class="feature-desc">รองรับทั้งคอมพิวเตอร์และมือถือ ลากวางหรือแตะเลือกคะแนนได้</div>
+                </div>
+            </div>
+
+            <!-- Aptitude Categories -->
+            <div class="aptitude-categories">
+                <h2 class="categories-title">🧭 หมวดความถนัดที่ประเมิน</h2>
+                <div class="categories-grid">
+                    <div class="category-item">
+                        <span class="category-icon">🧮</span>
+                        <div class="category-name">ตรรกะ–คำนวณ</div>
+                        <div class="category-majors">การบัญชี • โลจิสติกส์ • เทคโนโลยีสารสนเทศ</div>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">🎨</span>
+                        <div class="category-name">ศิลปะ–ออกแบบ</div>
+                        <div class="category-majors">จิตรกรรม • ออกแบบ • คอมพิวเตอร์กราฟิก • แฟชั่น</div>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">💻</span>
+                        <div class="category-name">เทคโนโลยี</div>
+                        <div class="category-majors">เทคโนโลยีสารสนเทศ • ธุรกิจดิจิทัล • คอมพิวเตอร์ธุรกิจ</div>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">🏨</span>
+                        <div class="category-name">การบริการ</div>
+                        <div class="category-majors">การโรงแรม • การท่องเที่ยว • อาหารและโภชนาการ</div>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">📢</span>
+                        <div class="category-name">การสื่อสาร–การตลาด</div>
+                        <div class="category-majors">การตลาด • ประชาสัมพันธ์ • ดิจิทัล</div>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">💼</span>
+                        <div class="category-name">ผู้ประกอบการ–ธุรกิจ</div>
+                        <div class="category-majors">ธุรกิจค้าปลีก • โลจิสติกส์ • การตลาด</div>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">🏠</span>
+                        <div class="category-name">คหกรรม–งานฝีมือ</div>
+                        <div class="category-majors">คหกรรมศาสตร์ • อาหารและโภชนาการ • แฟชั่น</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Steps Section -->
+            <div class="steps-section">
+                <h2 class="steps-title">📋 ขั้นตอนการใช้งาน</h2>
+                <div class="steps-list">
+                    <div class="step-item">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">กรอกข้อมูลส่วนตัว</div>
+                            <div class="step-desc">ใส่ชื่อ-นามสกุล, ห้อง/ชั้น และข้อมูลเพิ่มเติม</div>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">ทำแบบทดสอบ 40 ข้อ</div>
+                            <div class="step-desc">ลากตัวเลข 1-5 ไปวางในช่องตอบ หรือแตะเลือกบนมือถือ</div>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">รับผลการวิเคราะห์</div>
+                            <div class="step-desc">ดูคะแนนความถนัดและสาขาที่แนะนำพร้อมคำแนะนำ</div>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">ดาวน์โหลดผลลัพธ์</div>
+                            <div class="step-desc">บันทึกหรือพิมพ์ผลการทดสอบเพื่อเก็บไว้อ้างอิง</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Call to Action -->
+            <div class="cta-section">
+                <button class="start-btn" onclick="startTest()">
+                    🚀 เริ่มทำแบบทดสอบ
+                </button>
+                <p style="margin-top: 15px; color: #ffffff; font-size: 18px;">
+                    ใช้เวลาประมาณ 10-15 นาที
+                </p>
+            </div>
+
+            <!-- AI Chat Assistant Section -->
+            <div class="ai-chat-section">
+                <h2 class="ai-chat-title">🤖 RVC Buddy - ผู้ช่วยดิจิทัล</h2>
+                <p class="ai-chat-desc">มีคำถามเกี่ยวกับสาขาวิชาหรือการสมัครเรียน? ถาม RVC Buddy ได้เลย!</p>
+                <a href="https://lin.ee/KYO5QCx">
+                    <button class="ai-chat-btn">
+                        💬เริ่มแชทกับ RVC Buddy
+                    </button>
+                </a>
+            </div>
+        </div>
+
+        <!-- Test Section -->
+        <div class="test-section" id="testSection">
+            <!-- Header -->
+            <div class="header">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRgc3QNAMHyZ5nIRF2ATn9jOJCFG9vdmpaww&s"
+                    alt="โลโก้วิทยาลัยอาชีวศึกษาร้อยเอ็ด"
+                    style="width: 80px; height: 80px; border-radius: 50%; margin: 0 auto; display: block; box-shadow: 0 8px 20px rgba(30,64,175,0.3);"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="logo-placeholder" style="width: 80px; height: 80px; font-size: 24px; display: none;">ROI
+                </div>
+                <h1 class="main-title" style="font-size: 28px;">
+                    ระบบแนะแนวและประชาสัมพันธ์อัจฉริยะ<br>วิทยาลัยอาชีวศึกษาร้อยเอ็ด</h1>
+                <p class="subtitle">"RVC Smart Career PR System"</p>
+                <p class="credit">ผู้จัดทำ: แผนกเทคโนโลยีสารสนเทศ วิทยาลัยอาชีวศึกษาร้อยเอ็ด</p>
+            </div>
+
+            <!-- Privacy Notice -->
+            <div class="privacy-notice">
+                🔒 ข้อมูลของคุณจะถูกเก็บเฉพาะในอุปกรณ์นี้เท่านั้น ไม่มีการส่งข้อมูลออกไปภายนอก
+            </div>
+
+            <!-- Introduction -->
+            <div class="section" id="intro-section">
+                <div class="section-title">บทนำ</div>
+                <p>แบบทดสอบนี้จะช่วยประเมินความถนัดด้านอาชีพของคุณ
+                    เพื่อแนะนำสาขาวิชาที่เหมาะสมในวิทยาลัยอาชีวศึกษาร้อยเอ็ด</p>
+                <p><strong>วิธีการทำ:</strong> ลากตัวเลข 1-5 ไปวางในช่องตอบของแต่ละข้อคำถาม หรือแตะเพื่อเลือกบนมือถือ
+                </p>
+                <div class="scale-labels">
+                    <span>1 = ไม่เห็นด้วยเลย</span>
+                    <span>5 = เห็นด้วยมาก</span>
+                </div>
+            </div>
+
+            <!-- Profile Form -->
+            <div class="section" id="profile-section">
+                <div class="section-title">ข้อมูลผู้ทำแบบทดสอบ</div>
+                <div class="form-group">
+                    <label for="fullName" class="form-label">ชื่อ-นามสกุล <span class="required">*</span></label>
+                    <input type="text" id="fullName" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="classRoom" class="form-label">สถานศึกษา <span class="required">*</span></label>
+                    <input type="text" id="classRoom" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="dreamJob" class="form-label">อาชีพในฝัน</label>
+                    <input type="text" id="dreamJob" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label for="email" class="form-label">อีเมล</label>
+                    <input type="email" id="email" class="form-input">
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">ตอบแล้ว 0/40 ข้อ (0%)</div>
+
+            <!-- Questions Section -->
+            <div class="section" id="questions-section">
+                <div class="section-title">แบบทดสอบความถนัด</div>
+                <div id="questionsContainer"></div>
+
+
+                <div class="question-group">
+                    <div class="group-header">ตรรกะ–คำนวณ</div>
+                    <div class="question-item">
+                        <div class="question-text">1. ฉันชอบแก้โจทย์คณิตศาสตร์และปัญหาที่ต้องใช้ตรรกะ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(1, 1)"
+                                    onkeydown="handleChipKeydown(event, 1, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(1, 2)"
+                                    onkeydown="handleChipKeydown(event, 1, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(1, 3)"
+                                    onkeydown="handleChipKeydown(event, 1, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(1, 4)"
+                                    onkeydown="handleChipKeydown(event, 1, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(1, 5)"
+                                    onkeydown="handleChipKeydown(event, 1, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="1" onclick="clearAnswer(1)"
+                                onkeydown="handleDropKeydown(event, 1)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 1">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">2. ฉันสนใจการจัดการข้อมูลและการทำบัญชี</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(2, 1)"
+                                    onkeydown="handleChipKeydown(event, 2, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(2, 2)"
+                                    onkeydown="handleChipKeydown(event, 2, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(2, 3)"
+                                    onkeydown="handleChipKeydown(event, 2, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(2, 4)"
+                                    onkeydown="handleChipKeydown(event, 2, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(2, 5)"
+                                    onkeydown="handleChipKeydown(event, 2, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="2" onclick="clearAnswer(2)"
+                                onkeydown="handleDropKeydown(event, 2)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 2">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">3. ฉันชอบวิเคราะห์ตัวเลขและหาแนวโน้ม</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(3, 1)"
+                                    onkeydown="handleChipKeydown(event, 3, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(3, 2)"
+                                    onkeydown="handleChipKeydown(event, 3, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(3, 3)"
+                                    onkeydown="handleChipKeydown(event, 3, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(3, 4)"
+                                    onkeydown="handleChipKeydown(event, 3, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(3, 5)"
+                                    onkeydown="handleChipKeydown(event, 3, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="3" onclick="clearAnswer(3)"
+                                onkeydown="handleDropKeydown(event, 3)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 3">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">4. ฉันมีความแม่นยำในการคำนวณและตรวจสอบ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(4, 1)"
+                                    onkeydown="handleChipKeydown(event, 4, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(4, 2)"
+                                    onkeydown="handleChipKeydown(event, 4, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(4, 3)"
+                                    onkeydown="handleChipKeydown(event, 4, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(4, 4)"
+                                    onkeydown="handleChipKeydown(event, 4, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(4, 5)"
+                                    onkeydown="handleChipKeydown(event, 4, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="4" onclick="clearAnswer(4)"
+                                onkeydown="handleDropKeydown(event, 4)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 4">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">5. ฉันสนใจระบบการจัดการและโลจิสติกส์</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(5, 1)"
+                                    onkeydown="handleChipKeydown(event, 5, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(5, 2)"
+                                    onkeydown="handleChipKeydown(event, 5, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(5, 3)"
+                                    onkeydown="handleChipKeydown(event, 5, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(5, 4)"
+                                    onkeydown="handleChipKeydown(event, 5, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(5, 5)"
+                                    onkeydown="handleChipKeydown(event, 5, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="5" onclick="clearAnswer(5)"
+                                onkeydown="handleDropKeydown(event, 5)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 5">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">ศิลปะ–ออกแบบ</div>
+                    <div class="question-item">
+                        <div class="question-text">6. ฉันชอบวาดรูปและสร้างสรรค์งานศิลปะ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(6, 1)"
+                                    onkeydown="handleChipKeydown(event, 6, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(6, 2)"
+                                    onkeydown="handleChipKeydown(event, 6, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(6, 3)"
+                                    onkeydown="handleChipKeydown(event, 6, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(6, 4)"
+                                    onkeydown="handleChipKeydown(event, 6, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(6, 5)"
+                                    onkeydown="handleChipKeydown(event, 6, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="6" onclick="clearAnswer(6)"
+                                onkeydown="handleDropKeydown(event, 6)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 6">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">7. ฉันสนใจการออกแบบและตกแต่ง</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(7, 1)"
+                                    onkeydown="handleChipKeydown(event, 7, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(7, 2)"
+                                    onkeydown="handleChipKeydown(event, 7, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(7, 3)"
+                                    onkeydown="handleChipKeydown(event, 7, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(7, 4)"
+                                    onkeydown="handleChipKeydown(event, 7, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(7, 5)"
+                                    onkeydown="handleChipKeydown(event, 7, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="7" onclick="clearAnswer(7)"
+                                onkeydown="handleDropKeydown(event, 7)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 7">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">8. ฉันมีความคิดสร้างสรรค์และจินตนาการดี</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(8, 1)"
+                                    onkeydown="handleChipKeydown(event, 8, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(8, 2)"
+                                    onkeydown="handleChipKeydown(event, 8, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(8, 3)"
+                                    onkeydown="handleChipKeydown(event, 8, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(8, 4)"
+                                    onkeydown="handleChipKeydown(event, 8, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(8, 5)"
+                                    onkeydown="handleChipKeydown(event, 8, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="8" onclick="clearAnswer(8)"
+                                onkeydown="handleDropKeydown(event, 8)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 8">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">9. ฉันชอบการออกแบบเสื้อผ้าและแฟชั่น</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(9, 1)"
+                                    onkeydown="handleChipKeydown(event, 9, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(9, 2)"
+                                    onkeydown="handleChipKeydown(event, 9, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(9, 3)"
+                                    onkeydown="handleChipKeydown(event, 9, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(9, 4)"
+                                    onkeydown="handleChipKeydown(event, 9, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(9, 5)"
+                                    onkeydown="handleChipKeydown(event, 9, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="9" onclick="clearAnswer(9)"
+                                onkeydown="handleDropKeydown(event, 9)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 9">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">10. ฉันสนใจคอมพิวเตอร์กราฟิกและการออกแบบดิจิทัล</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(10, 1)"
+                                    onkeydown="handleChipKeydown(event, 10, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(10, 2)"
+                                    onkeydown="handleChipKeydown(event, 10, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(10, 3)"
+                                    onkeydown="handleChipKeydown(event, 10, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(10, 4)"
+                                    onkeydown="handleChipKeydown(event, 10, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(10, 5)"
+                                    onkeydown="handleChipKeydown(event, 10, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="10" onclick="clearAnswer(10)"
+                                onkeydown="handleDropKeydown(event, 10)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 10">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">เทคโนโลยี</div>
+                    <div class="question-item">
+                        <div class="question-text">11. ฉันชอบเล่นและเรียนรู้เทคโนโลยีใหม่ ๆ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(11, 1)"
+                                    onkeydown="handleChipKeydown(event, 11, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(11, 2)"
+                                    onkeydown="handleChipKeydown(event, 11, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(11, 3)"
+                                    onkeydown="handleChipKeydown(event, 11, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(11, 4)"
+                                    onkeydown="handleChipKeydown(event, 11, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(11, 5)"
+                                    onkeydown="handleChipKeydown(event, 11, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="11" onclick="clearAnswer(11)"
+                                onkeydown="handleDropKeydown(event, 11)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 11">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">12. ฉันสนใจการเขียนโปรแกรมและพัฒนาแอป</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(12, 1)"
+                                    onkeydown="handleChipKeydown(event, 12, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(12, 2)"
+                                    onkeydown="handleChipKeydown(event, 12, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(12, 3)"
+                                    onkeydown="handleChipKeydown(event, 12, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(12, 4)"
+                                    onkeydown="handleChipKeydown(event, 12, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(12, 5)"
+                                    onkeydown="handleChipKeydown(event, 12, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="12" onclick="clearAnswer(12)"
+                                onkeydown="handleDropKeydown(event, 12)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 12">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">13. ฉันชอบแก้ไขปัญหาทางเทคนิค</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(13, 1)"
+                                    onkeydown="handleChipKeydown(event, 13, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(13, 2)"
+                                    onkeydown="handleChipKeydown(event, 13, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(13, 3)"
+                                    onkeydown="handleChipKeydown(event, 13, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(13, 4)"
+                                    onkeydown="handleChipKeydown(event, 13, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(13, 5)"
+                                    onkeydown="handleChipKeydown(event, 13, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="13" onclick="clearAnswer(13)"
+                                onkeydown="handleDropKeydown(event, 13)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 13">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">14. ฉันสนใจธุรกิจออนไลน์และดิจิทัล</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(14, 1)"
+                                    onkeydown="handleChipKeydown(event, 14, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(14, 2)"
+                                    onkeydown="handleChipKeydown(event, 14, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(14, 3)"
+                                    onkeydown="handleChipKeydown(event, 14, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(14, 4)"
+                                    onkeydown="handleChipKeydown(event, 14, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(14, 5)"
+                                    onkeydown="handleChipKeydown(event, 14, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="14" onclick="clearAnswer(14)"
+                                onkeydown="handleDropKeydown(event, 14)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 14">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">15. ฉันชอบศึกษาระบบคอมพิวเตอร์และเครือข่าย</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(15, 1)"
+                                    onkeydown="handleChipKeydown(event, 15, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(15, 2)"
+                                    onkeydown="handleChipKeydown(event, 15, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(15, 3)"
+                                    onkeydown="handleChipKeydown(event, 15, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(15, 4)"
+                                    onkeydown="handleChipKeydown(event, 15, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(15, 5)"
+                                    onkeydown="handleChipKeydown(event, 15, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="15" onclick="clearAnswer(15)"
+                                onkeydown="handleDropKeydown(event, 15)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 15">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">การบริการ</div>
+                    <div class="question-item">
+                        <div class="question-text">16. ฉันชอบดูแลและให้บริการผู้อื่น</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(16, 1)"
+                                    onkeydown="handleChipKeydown(event, 16, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(16, 2)"
+                                    onkeydown="handleChipKeydown(event, 16, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(16, 3)"
+                                    onkeydown="handleChipKeydown(event, 16, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(16, 4)"
+                                    onkeydown="handleChipKeydown(event, 16, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(16, 5)"
+                                    onkeydown="handleChipKeydown(event, 16, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="16" onclick="clearAnswer(16)"
+                                onkeydown="handleDropKeydown(event, 16)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 16">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">17. ฉันสนใจงานโรงแรมและการต้อนรับ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(17, 1)"
+                                    onkeydown="handleChipKeydown(event, 17, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(17, 2)"
+                                    onkeydown="handleChipKeydown(event, 17, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(17, 3)"
+                                    onkeydown="handleChipKeydown(event, 17, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(17, 4)"
+                                    onkeydown="handleChipKeydown(event, 17, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(17, 5)"
+                                    onkeydown="handleChipKeydown(event, 17, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="17" onclick="clearAnswer(17)"
+                                onkeydown="handleDropKeydown(event, 17)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 17">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">18. ฉันชอบการท่องเที่ยวและแนะนำสถานที่</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(18, 1)"
+                                    onkeydown="handleChipKeydown(event, 18, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(18, 2)"
+                                    onkeydown="handleChipKeydown(event, 18, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(18, 3)"
+                                    onkeydown="handleChipKeydown(event, 18, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(18, 4)"
+                                    onkeydown="handleChipKeydown(event, 18, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(18, 5)"
+                                    onkeydown="handleChipKeydown(event, 18, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="18" onclick="clearAnswer(18)"
+                                onkeydown="handleDropKeydown(event, 18)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 18">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">19. ฉันสนใจการทำอาหารและโภชนาการ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(19, 1)"
+                                    onkeydown="handleChipKeydown(event, 19, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(19, 2)"
+                                    onkeydown="handleChipKeydown(event, 19, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(19, 3)"
+                                    onkeydown="handleChipKeydown(event, 19, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(19, 4)"
+                                    onkeydown="handleChipKeydown(event, 19, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(19, 5)"
+                                    onkeydown="handleChipKeydown(event, 19, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="19" onclick="clearAnswer(19)"
+                                onkeydown="handleDropKeydown(event, 19)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 19">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">20. ฉันมีความอดทนและใจเย็นในการให้บริการ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(20, 1)"
+                                    onkeydown="handleChipKeydown(event, 20, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(20, 2)"
+                                    onkeydown="handleChipKeydown(event, 20, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(20, 3)"
+                                    onkeydown="handleChipKeydown(event, 20, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(20, 4)"
+                                    onkeydown="handleChipKeydown(event, 20, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(20, 5)"
+                                    onkeydown="handleChipKeydown(event, 20, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="20" onclick="clearAnswer(20)"
+                                onkeydown="handleDropKeydown(event, 20)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 20">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">การสื่อสาร–การตลาด</div>
+                    <div class="question-item">
+                        <div class="question-text">21. ฉันชอบพูดคุยและนำเสนอต่อหน้าคน</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(21, 1)"
+                                    onkeydown="handleChipKeydown(event, 21, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(21, 2)"
+                                    onkeydown="handleChipKeydown(event, 21, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(21, 3)"
+                                    onkeydown="handleChipKeydown(event, 21, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(21, 4)"
+                                    onkeydown="handleChipKeydown(event, 21, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(21, 5)"
+                                    onkeydown="handleChipKeydown(event, 21, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="21" onclick="clearAnswer(21)"
+                                onkeydown="handleDropKeydown(event, 21)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 21">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">22. ฉันสนใจการโฆษณาและประชาสัมพันธ์</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(22, 1)"
+                                    onkeydown="handleChipKeydown(event, 22, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(22, 2)"
+                                    onkeydown="handleChipKeydown(event, 22, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(22, 3)"
+                                    onkeydown="handleChipKeydown(event, 22, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(22, 4)"
+                                    onkeydown="handleChipKeydown(event, 22, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(22, 5)"
+                                    onkeydown="handleChipKeydown(event, 22, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="22" onclick="clearAnswer(22)"
+                                onkeydown="handleDropKeydown(event, 22)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 22">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">23. ฉันชอบเขียนและสร้างเนื้อหา</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(23, 1)"
+                                    onkeydown="handleChipKeydown(event, 23, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(23, 2)"
+                                    onkeydown="handleChipKeydown(event, 23, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(23, 3)"
+                                    onkeydown="handleChipKeydown(event, 23, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(23, 4)"
+                                    onkeydown="handleChipKeydown(event, 23, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(23, 5)"
+                                    onkeydown="handleChipKeydown(event, 23, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="23" onclick="clearAnswer(23)"
+                                onkeydown="handleDropKeydown(event, 23)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 23">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">24. ฉันสนใจการตลาดออนไลน์และโซเชียลมีเดีย</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(24, 1)"
+                                    onkeydown="handleChipKeydown(event, 24, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(24, 2)"
+                                    onkeydown="handleChipKeydown(event, 24, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(24, 3)"
+                                    onkeydown="handleChipKeydown(event, 24, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(24, 4)"
+                                    onkeydown="handleChipKeydown(event, 24, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(24, 5)"
+                                    onkeydown="handleChipKeydown(event, 24, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="24" onclick="clearAnswer(24)"
+                                onkeydown="handleDropKeydown(event, 24)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 24">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">25. ฉันมีความสามารถในการโน้มน้าวใจผู้อื่น</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(25, 1)"
+                                    onkeydown="handleChipKeydown(event, 25, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(25, 2)"
+                                    onkeydown="handleChipKeydown(event, 25, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(25, 3)"
+                                    onkeydown="handleChipKeydown(event, 25, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(25, 4)"
+                                    onkeydown="handleChipKeydown(event, 25, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(25, 5)"
+                                    onkeydown="handleChipKeydown(event, 25, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="25" onclick="clearAnswer(25)"
+                                onkeydown="handleDropKeydown(event, 25)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 25">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">ผู้ประกอบการ–ธุรกิจ</div>
+                    <div class="question-item">
+                        <div class="question-text">26. ฉันชอบคิดแผนธุรกิจและหาโอกาสใหม่</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(26, 1)"
+                                    onkeydown="handleChipKeydown(event, 26, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(26, 2)"
+                                    onkeydown="handleChipKeydown(event, 26, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(26, 3)"
+                                    onkeydown="handleChipKeydown(event, 26, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(26, 4)"
+                                    onkeydown="handleChipKeydown(event, 26, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(26, 5)"
+                                    onkeydown="handleChipKeydown(event, 26, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="26" onclick="clearAnswer(26)"
+                                onkeydown="handleDropKeydown(event, 26)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 26">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">27. ฉันสนใจการขายและการค้า</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(27, 1)"
+                                    onkeydown="handleChipKeydown(event, 27, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(27, 2)"
+                                    onkeydown="handleChipKeydown(event, 27, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(27, 3)"
+                                    onkeydown="handleChipKeydown(event, 27, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(27, 4)"
+                                    onkeydown="handleChipKeydown(event, 27, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(27, 5)"
+                                    onkeydown="handleChipKeydown(event, 27, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="27" onclick="clearAnswer(27)"
+                                onkeydown="handleDropKeydown(event, 27)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 27">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">28. ฉันมีความกล้าเสี่ยงและตัดสินใจเร็ว</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(28, 1)"
+                                    onkeydown="handleChipKeydown(event, 28, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(28, 2)"
+                                    onkeydown="handleChipKeydown(event, 28, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(28, 3)"
+                                    onkeydown="handleChipKeydown(event, 28, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(28, 4)"
+                                    onkeydown="handleChipKeydown(event, 28, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(28, 5)"
+                                    onkeydown="handleChipKeydown(event, 28, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="28" onclick="clearAnswer(28)"
+                                onkeydown="handleDropKeydown(event, 28)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 28">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">29. ฉันชอบการจัดการทีมและเป็นผู้นำ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(29, 1)"
+                                    onkeydown="handleChipKeydown(event, 29, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(29, 2)"
+                                    onkeydown="handleChipKeydown(event, 29, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(29, 3)"
+                                    onkeydown="handleChipKeydown(event, 29, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(29, 4)"
+                                    onkeydown="handleChipKeydown(event, 29, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(29, 5)"
+                                    onkeydown="handleChipKeydown(event, 29, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="29" onclick="clearAnswer(29)"
+                                onkeydown="handleDropKeydown(event, 29)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 29">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">30. ฉันสนใจการลงทุนและการเงิน</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(30, 1)"
+                                    onkeydown="handleChipKeydown(event, 30, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(30, 2)"
+                                    onkeydown="handleChipKeydown(event, 30, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(30, 3)"
+                                    onkeydown="handleChipKeydown(event, 30, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(30, 4)"
+                                    onkeydown="handleChipKeydown(event, 30, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(30, 5)"
+                                    onkeydown="handleChipKeydown(event, 30, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="30" onclick="clearAnswer(30)"
+                                onkeydown="handleDropKeydown(event, 30)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 30">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">คหกรรม–งานฝีมือ</div>
+                    <div class="question-item">
+                        <div class="question-text">31. ฉันชอบทำงานฝีมือและสิ่งของใช้ในบ้าน</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(31, 1)"
+                                    onkeydown="handleChipKeydown(event, 31, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(31, 2)"
+                                    onkeydown="handleChipKeydown(event, 31, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(31, 3)"
+                                    onkeydown="handleChipKeydown(event, 31, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(31, 4)"
+                                    onkeydown="handleChipKeydown(event, 31, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(31, 5)"
+                                    onkeydown="handleChipKeydown(event, 31, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="31" onclick="clearAnswer(31)"
+                                onkeydown="handleDropKeydown(event, 31)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 31">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">32. ฉันสนใจการจัดการบ้านและครอบครัว</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(32, 1)"
+                                    onkeydown="handleChipKeydown(event, 32, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(32, 2)"
+                                    onkeydown="handleChipKeydown(event, 32, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(32, 3)"
+                                    onkeydown="handleChipKeydown(event, 32, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(32, 4)"
+                                    onkeydown="handleChipKeydown(event, 32, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(32, 5)"
+                                    onkeydown="handleChipKeydown(event, 32, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="32" onclick="clearAnswer(32)"
+                                onkeydown="handleDropKeydown(event, 32)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 32">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">33. ฉันชอบเย็บปักถักร้อยและงานประดิษฐ์</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(33, 1)"
+                                    onkeydown="handleChipKeydown(event, 33, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(33, 2)"
+                                    onkeydown="handleChipKeydown(event, 33, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(33, 3)"
+                                    onkeydown="handleChipKeydown(event, 33, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(33, 4)"
+                                    onkeydown="handleChipKeydown(event, 33, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(33, 5)"
+                                    onkeydown="handleChipKeydown(event, 33, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="33" onclick="clearAnswer(33)"
+                                onkeydown="handleDropKeydown(event, 33)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 33">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">34. ฉันสนใจการทำอาหารและขนมไทย</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(34, 1)"
+                                    onkeydown="handleChipKeydown(event, 34, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(34, 2)"
+                                    onkeydown="handleChipKeydown(event, 34, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(34, 3)"
+                                    onkeydown="handleChipKeydown(event, 34, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(34, 4)"
+                                    onkeydown="handleChipKeydown(event, 34, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(34, 5)"
+                                    onkeydown="handleChipKeydown(event, 34, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="34" onclick="clearAnswer(34)"
+                                onkeydown="handleDropKeydown(event, 34)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 34">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">35. ฉันชอบการดูแลสุขภาพและโภชนาการ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(35, 1)"
+                                    onkeydown="handleChipKeydown(event, 35, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(35, 2)"
+                                    onkeydown="handleChipKeydown(event, 35, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(35, 3)"
+                                    onkeydown="handleChipKeydown(event, 35, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(35, 4)"
+                                    onkeydown="handleChipKeydown(event, 35, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(35, 5)"
+                                    onkeydown="handleChipKeydown(event, 35, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="35" onclick="clearAnswer(35)"
+                                onkeydown="handleDropKeydown(event, 35)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 35">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="question-group">
+                    <div class="group-header">บุคลิกภาพ–เจตคติ</div>
+                    <div class="question-item">
+                        <div class="question-text">36. ฉันเป็นคนมีระเบียบและชอบความเป็นระบบ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(36, 1)"
+                                    onkeydown="handleChipKeydown(event, 36, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(36, 2)"
+                                    onkeydown="handleChipKeydown(event, 36, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(36, 3)"
+                                    onkeydown="handleChipKeydown(event, 36, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(36, 4)"
+                                    onkeydown="handleChipKeydown(event, 36, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(36, 5)"
+                                    onkeydown="handleChipKeydown(event, 36, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="36" onclick="clearAnswer(36)"
+                                onkeydown="handleDropKeydown(event, 36)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 36">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">37. ฉันชอบทำงานเป็นทีมมากกว่าทำงานคนเดียว</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(37, 1)"
+                                    onkeydown="handleChipKeydown(event, 37, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(37, 2)"
+                                    onkeydown="handleChipKeydown(event, 37, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(37, 3)"
+                                    onkeydown="handleChipKeydown(event, 37, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(37, 4)"
+                                    onkeydown="handleChipKeydown(event, 37, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(37, 5)"
+                                    onkeydown="handleChipKeydown(event, 37, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="37" onclick="clearAnswer(37)"
+                                onkeydown="handleDropKeydown(event, 37)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 37">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">38. ฉันมีความอดทนและไม่ย่อท้อต่ออุปสรรค</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(38, 1)"
+                                    onkeydown="handleChipKeydown(event, 38, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(38, 2)"
+                                    onkeydown="handleChipKeydown(event, 38, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(38, 3)"
+                                    onkeydown="handleChipKeydown(event, 38, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(38, 4)"
+                                    onkeydown="handleChipKeydown(event, 38, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(38, 5)"
+                                    onkeydown="handleChipKeydown(event, 38, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="38" onclick="clearAnswer(38)"
+                                onkeydown="handleDropKeydown(event, 38)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 38">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">39. ฉันชอบเรียนรู้สิ่งใหม่ ๆ อยู่เสมอ</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(39, 1)"
+                                    onkeydown="handleChipKeydown(event, 39, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(39, 2)"
+                                    onkeydown="handleChipKeydown(event, 39, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(39, 3)"
+                                    onkeydown="handleChipKeydown(event, 39, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(39, 4)"
+                                    onkeydown="handleChipKeydown(event, 39, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(39, 5)"
+                                    onkeydown="handleChipKeydown(event, 39, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="39" onclick="clearAnswer(39)"
+                                onkeydown="handleDropKeydown(event, 39)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 39">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                    <div class="question-item">
+                        <div class="question-text">40. ฉันมีความรับผิดชอบและทำงานตรงเวลา</div>
+                        <div class="answer-area">
+                            <div class="score-chips">
+                                <div class="score-chip" draggable="true" data-score="1" onclick="selectScore(40, 1)"
+                                    onkeydown="handleChipKeydown(event, 40, 1)" tabindex="0">1</div>
+                                <div class="score-chip" draggable="true" data-score="2" onclick="selectScore(40, 2)"
+                                    onkeydown="handleChipKeydown(event, 40, 2)" tabindex="0">2</div>
+                                <div class="score-chip" draggable="true" data-score="3" onclick="selectScore(40, 3)"
+                                    onkeydown="handleChipKeydown(event, 40, 3)" tabindex="0">3</div>
+                                <div class="score-chip" draggable="true" data-score="4" onclick="selectScore(40, 4)"
+                                    onkeydown="handleChipKeydown(event, 40, 4)" tabindex="0">4</div>
+                                <div class="score-chip" draggable="true" data-score="5" onclick="selectScore(40, 5)"
+                                    onkeydown="handleChipKeydown(event, 40, 5)" tabindex="0">5</div>
+                            </div>
+                            <div class="drop-zone" data-question="40" onclick="clearAnswer(40)"
+                                onkeydown="handleDropKeydown(event, 40)" tabindex="0" role="button"
+                                aria-label="ช่องตอบสำหรับข้อ 40">
+                                ?
+                            </div>
+                        </div>
+                        <div class="scale-labels">
+                            <span>ไม่เห็นด้วยเลย</span>
+                            <span>เห็นด้วยมาก</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="saveDraft()">💾 บันทึกชั่วคราว</button>
+            <button class="btn btn-danger" onclick="clearAnswers()">🗑️ ล้างคำตอบ</button>
+            <button class="btn btn-primary" onclick="calculateResults()">📊 คำนวณผล</button>
+        </div>
+
+        <!-- Results Section -->
+        <div class="section results" id="results-section">
+            <div class="result-card">
+                <div class="result-title">🎉 ผลการทดสอบความถนัดด้านอาชีพ</div>
+                <div class="recommended-majors">
+                    <h3>สาขาที่คุณเหมาะสมที่สุด</h3>
+                    <div class="major-list" id="recommendedMajors"></div>
+                </div>
+            </div>
+
+            <!-- Top 3 Rankings -->
+            <div class="top-rankings">
+                <div class="ranking-title">🏆 อันดับ 3 สาขาที่แนะนำสำหรับคุณ</div>
+                <div class="ranking-list" id="topRankings">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Chart Dashboard -->
+            <div class="chart-container">
+                <div class="chart-title">📊 แผนภาพแสดงคะแนนความถนัด</div>
+                <div class="radar-chart">
+                    <svg id="radarChart" width="400" height="400" viewBox="0 0 400 400"></svg>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">📈 คะแนนรายหมวด</div>
+                <div class="bar-chart" id="barChart"></div>
+            </div>
+
+            <div class="score-breakdown" id="scoreBreakdown"></div>
+
+            <div class="advice-section">
+                <div class="advice-title">💡 คำแนะนำสำหรับคุณ</div>
+                <div class="advice-text" id="adviceText"></div>
+            </div>
+
+            <!-- PDF Export Section -->
+            <div class="pdf-section">
+                <div class="pdf-title">📄 ดาวน์โหลดผลการทดสอบ</div>
+                <p style="color: #6b7280; margin-bottom: 15px;">
+                    บันทึกผลการทดสอบเป็นไฟล์ PDF พร้อมโลโก้วิทยาลัยและข้อมูลครบถ้วน
+                </p>
+                <button class="pdf-btn" onclick="generatePDF()">
+                    📥 ดาวน์โหลด PDF
+                </button>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="printResults()">🖨️ พิมพ์ผล</button>
+                <button class="btn btn-secondary" onclick="restartTest()">🔄 ทำแบบทดสอบใหม่</button>
+                <button class="btn btn-secondary" onclick="backToLanding()">🏠 กลับหน้าแรก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer-section">
+        <div class="footer-content">
+            <div class="footer-grid">
+                <div class="footer-column">
+                    <div class="footer-logo">
+                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRgc3QNAMHyZ5nIRF2ATn9jOJCFG9vdmpaww&s"
+                            alt="โลโก้วิทยาลัยอาชีวศึกษาร้อยเอ็ด"
+                            style="width: 60px; height: 60px; border-radius: 50%; margin-bottom: 15px;"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="footer-logo-placeholder"
+                            style="width: 60px; height: 60px; background: linear-gradient(135deg, #1e40af, #3b82f6); border-radius: 50%; margin-bottom: 15px; display: none; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px;">
+                            ROI</div>
+                        <h3 class="footer-title">วิทยาลัยอาชีวศึกษาร้อยเอ็ด</h3>
+                        <p class="footer-subtitle">RVC Smart Career PR System</p>
+                    </div>
+                </div>
+
+                <div class="footer-column">
+                    <h4 class="footer-heading">ติดต่อเรา</h4>
+                    <div class="footer-contact">
+                        <div class="contact-item">
+                            <span class="contact-icon">📍</span>
+                            <span>123 ถนนร้อยเอ็ด อำเภอเมือง จังหวัดร้อยเอ็ด 45000</span>
+                        </div>
+                        <div class="contact-item">
+                            <span class="contact-icon">☎️</span>
+                            <span>043-123-456</span>
+                        </div>
+                        <div class="contact-item">
+                            <span class="contact-icon">📧</span>
+                            <span>info@rvc.ac.th</span>
+                        </div>
+                        <div class="contact-item">
+                            <span class="contact-icon">🌐</span>
+                            <span>www.rvc.ac.th</span>
+                        </div>
+                    </div>
+                </div>
+
+
+
+
+            </div>
+
+            <div class="footer-bottom">
+                <div class="footer-divider"></div>
+                <div class="footer-bottom-content">
+                    <div class="copyright">
+                        <p>&copy; 2024 วิทยาลัยอาชีวศึกษาร้อยเอ็ด สงวนลิขสิทธิ์</p>
+                        <p class="developer-credit">พัฒนาโดย: แผนกเทคโนโลยีสารสนเทศ</p>
+                    </div>
+                    <div class="footer-badges">
+                        <div class="badge">
+                            <span class="badge-icon">🏆</span>
+                            <span class="badge-text">คุณภาพการศึกษา</span>
+                        </div>
+                        <div class="badge">
+                            <span class="badge-icon">⭐</span>
+                            <span class="badge-text">มาตรฐานสากล</span>
+                        </div>
+                        <div class="badge">
+                            <span class="badge-icon">🔒</span>
+                            <span class="badge-text">ปลอดภัย 100%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+    </div>
+
+    <!-- Chatbot Modal -->
+    <div class="chatbot-modal" id="chatbotModal">
+        <div class="chatbot-container">
+            <div class="chatbot-header">
+                <div class="chatbot-title">
+                    🤖 RVC Buddy
+                    <span style="font-size: 14px; opacity: 0.8;">ผู้ช่วยดิจิทัล</span>
+                </div>
+                <button class="chatbot-close" onclick="closeChatBot()">×</button>
+            </div>
+
+            <div class="chatbot-messages" id="chatbotMessages">
+                <!-- Messages will be added here -->
+            </div>
+
+            <div class="chatbot-input-area">
+                <div class="chatbot-input-container">
+                    <textarea class="chatbot-input" id="chatbotInput" placeholder="พิมพ์คำถามของคุณ..." rows="1"
+                        onkeydown="handleChatInputKeydown(event)"></textarea>
+                    <button class="chatbot-send" id="chatbotSend" onclick="sendMessage()">
+                        ➤
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,31 @@
+# ค่าตั้งเฉพาะเครื่อง (สร้างโดย install.php) — ห้าม commit
+/config.php
+/config.*.php
+/install.lock
+/.env
+*.env
+
+# ข้อมูลที่เกิดขณะใช้งาน
+/logs/*
+!/logs/.htaccess
+/public/files/*
+!/public/files/.htaccess
+/public/backup/*
+!/public/backup/.htaccess
+
+# ข้อมูลส่วนบุคคล / ไฟล์ส่งออกฐานข้อมูล
+/Database/
+/documents/db/
+/documents/table/
+*.sql.zip
+
+# dependencies
+node_modules/
+
+# เอกสาร/ไฟล์ข้อมูลภายใน (มีชื่อบุคลากรและข้อมูลงบประมาณ) — ไม่เก็บใน repo สาธารณะ
+/documents/*
+!/documents/.htaccess
+
+# ไฟล์ระบบปฏิบัติการ/ไฟล์ชั่วคราว
+.DS_Store
+~$*

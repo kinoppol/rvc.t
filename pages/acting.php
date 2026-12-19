@@ -1,0 +1,93 @@
+<div class="flex flex-col justify-center">
+  <div class="flex flex-col space-y-8 justify-center items-center">
+    <div class="w-full rounded-md shadow-md px-4 py-8 bg-white">
+      <h2 class="text-center text-slate-800">ผู้รักษาการในตำแหน่งชั่วคราว</h2>
+
+      <table id="iTable" class="stripe row-border mx-auto max-w-full text-slate-500 mb-3 text-xs"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+  $().ready(async function() {
+    let datas = null // data from DB
+    let cols = [
+      {
+        data: 'startdate',
+        visible: false,
+      },
+      {
+        data: 'enddate',
+        visible: false,
+      },
+      {
+        title: 'รายการที่',
+        width: '5%',
+        render: function(data, type, row, meta) {
+          let sum = meta.row + 1
+          let id = sum.toString().padStart(5, '0')
+          return `#${id}`
+        }
+      },
+      {
+        title: 'รก.ในตำแหน่ง',
+        width: '10%',
+        render: function(data, type, row, meta) {
+          return `${row.people_dep_name}`
+        }
+      },
+      {
+        title: 'ชื่อผู้รักษาการ',
+        width: '15%',
+        render: function(data, type, row, meta) {
+          return `${row.people_name} ${row.people_surname}`
+        }
+      },
+      {
+        data: 'startdate',
+        title: 'ระหว่าง',
+        width: '15%',
+        render: function (data, type, row, meta) {
+          let startdate = new Date(row.startdate).toLocaleString('th-TH', {dateStyle: 'short'})
+          let enddate = new Date(row.enddate).toLocaleString('th-TH', {dateStyle: 'short'})
+          return `${startdate} ถึง ${enddate}`
+        }
+      },
+      {
+        title: 'รายละเอียด',
+        width: '15%',
+        render: function (data, type, row, meta) {
+          return `<span title='${row.detail}' class="cursor-pointer">รายละเอียด</span>`
+        }
+      }
+    ]
+    
+    let tbl = $("#iTable").DataTable({
+      autoWidth: false,
+      data: datas,
+      columns: cols,
+      order: [[0, 'desc']],
+      pageLength: 25,
+      paging: true,
+      info: true,
+      filter: true,
+      sort: true,
+      language: {
+        search: "ค้นข้อมูล",
+        lengthMenu: "แสดง _MENU_ รายการ",
+        info: "ทั้งหมด _TOTAL_ รายการ",
+        infoEmpty: "",
+        emptyTable: "## หมดรายการข้อมูล ##"
+      }
+    }) //$("#iTable")
+
+    await $.getJSON(`controllers/acting_controller.php?flag=get`, (res) => {
+      if (res.success) {
+        datas = res["data"]
+        tbl.rows.add(datas); // Add new data
+        tbl.columns.adjust().draw(); // Redraw the DataTable{}
+      }
+    })
+
+  })
+</script>

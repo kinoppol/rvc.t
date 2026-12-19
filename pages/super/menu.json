@@ -1,0 +1,10 @@
+[
+  {"title": "ข้อมูลระบบ", "link": "pages/super/system.php"},
+  {"title": "ข้อมูลบุคลากร (RMS)", "link": "pages/personnel/personnel.php"},
+  {"title": "ข้อมูลการขาดลา", "link": "pages/personnel/people_late.php?people_dep_id=0"},
+  {"title": "ข้อมูลปีงบประมาณ", "link": "pages/super/budget.php"},
+  {"title": "ข้อมูลภาคปีการศึกษา", "link": "pages/super/edu.php"},
+  {"title": "ข้อมูลงาน/แผนกวิชา", "link": "pages/super/people_dep.php"},
+  {"title": "ข้อมูลบุคลากร (Import)", "link": "pages/super/personnel.php"},
+  {"title": "ข้อมูลนักเรียน (Import)", "link": "pages/super/student.php"}
+]
