@@ -100,7 +100,7 @@ function tab_bar(string $active): string
 {
   $sec = AdminNav::section($active);
   if (!$sec || count(AdminNav::SECTIONS[$sec]["tabs"]) < 2) return "";
-  $h = '<nav class="flex flex-wrap gap-1 border-b border-gray-300 mb-4 text-xs" role="tablist">';
+  $h = '<nav class="admin-tabs flex flex-wrap gap-1 border-b border-gray-300 mb-4 text-xs" role="tablist">';
   foreach (AdminNav::SECTIONS[$sec]["tabs"] as $key => $t) {
     $on = $key === $active;
     $href = $t["href"] ?? "?p=" . $key;

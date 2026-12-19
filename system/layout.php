@@ -106,6 +106,7 @@ function layout_foot(string $base): void
       </div>
     </div>
   </main>
+  <script src="<?= e($base) ?>assets/js/admin-tabs.js?v=<?= @filemtime(__DIR__ . "/../assets/js/admin-tabs.js") ?>"></script>
   <script src="<?= e($base) ?>system/busy.js?v=<?= @filemtime(__DIR__ . "/busy.js") ?>"></script>
   <?php if (!empty($GLOBALS["__layout_app"])): ?>
   <?php foreach (["jquery-3.7.1", "jquery-confirm", "jquery-ui.min", "dataTables", "moment.min", "dataTables.dateTime.min", "select2.min"] as $js): ?>

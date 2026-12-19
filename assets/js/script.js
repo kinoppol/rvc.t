@@ -106,6 +106,7 @@ function pageReveal(seq) {
   $('#pageHold').remove()
   $('#main').removeClass('page-loading')
   pageProgress(false)
+  document.dispatchEvent(new Event('page:shown'))
 }
 
 function pageWaitData(seq) {
