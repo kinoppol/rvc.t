@@ -21,6 +21,18 @@ function rvcone_sso_only_blocker(): ?string
   return null;
 }
 
+/** สรุปผลการดึงข้อมูล RMS หนึ่ง resource เป็นข้อความ */
+function rms_sync_line(string $res, array $r, bool $withLabel = true): string
+{
+  $label = $withLabel ? (RmsSync::LABELS[$res] ?? $res) . ": " : "";
+  if ($r["status"] === "skipped") return "{$label}ข้าม — " . ($r["error"] ?? "");
+  if ($r["status"] === "fail") return "{$label}ล้มเหลว — " . ($r["error"] ?? "");
+  $parts = [];
+  $names = ["received" => "รับ", "inserted" => "เพิ่ม", "updated" => "แก้ไข", "removed" => "ลบ", "exited" => "พ้นสภาพ", "exited_missing" => "ไม่อยู่ใน RMS แล้ว"];
+  foreach ($names as $k => $n) if (isset($r[$k]) && ($r[$k] || $k === "received")) $parts[] = "$n " . number_format($r[$k]);
+  return $label . implode(" · ", $parts) . (!empty($r["no_detail"]) ? " (ไม่ได้รับรายละเอียดการลา)" : "") . (!empty($r["warning"]) ? " ⚠ " . $r["warning"] : "");
+}
+
 /** URL ฐานของแอปบนเครื่องนี้ (เช่น https://t.rvc.ac.th/web/) */
 function rvcone_app_base(): string
 {
@@ -276,6 +288,17 @@ if ($isPost) {
       $msg = ($st["mode"] === "full" ? "ซิงค์ทั้งหมด" : "ซิงค์เฉพาะที่เปลี่ยน") . ": รับ {$st["received"]} คน · เพิ่ม {$st["inserted"]} · อัปเดต {$st["updated"]} · ระงับ {$st["suspended"]} · เชื่อมกับบุคลากรใหม่ {$st["linked"]}";
       if ($st["ok"]) flash("ok", $msg, "since รอบถัดไป: " . $st["server_time"]);
       else flash("error", "ซิงค์ไม่สำเร็จ — ยังไม่ขยับ since", ($st["error"] ?? "") . "\n" . $msg);
+      go("rvcone");
+
+    case "rvcone_rms_sync":
+      session_write_close();
+      $st = (new RmsSync())->run(!empty($_POST["full"]), $actor);
+      session_start();
+      AppAdmin::audit("rms_sync", $st["ok"] ? "ok" : "fail", ["mode" => $st["mode"], "resources" => $st["resources"], "error" => $st["error"]]);
+      $lines = [];
+      foreach ($st["resources"] as $res => $r) $lines[] = rms_sync_line($res, $r);
+      if ($st["ok"]) flash("ok", "ดึงข้อมูลจาก RMS สำเร็จ", implode("\n", $lines));
+      else flash("error", "ดึงข้อมูลจาก RMS ไม่สำเร็จบางส่วน", trim(($st["error"] ?? "") . "\n" . implode("\n", $lines)));
       go("rvcone");
 
     case "backup_export":
@@ -605,7 +628,7 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
         <div class="md:col-span-2"><button class="<?= BTN_GREEN ?>"><i class="fa-solid fa-floppy-disk"></i> บันทึก</button></div>
       </form>
       <p class="text-xs text-gray-500 mt-3">ซิงค์อัตโนมัติด้วย cron (ทุก 30 นาที) — ไฟล์ cli ใช้จากบรรทัดคำสั่งเท่านั้น:</p>
-      <pre class="bg-gray-800 text-gray-100 rounded p-2 text-xs overflow-x-auto select-all">*/30 * * * * www-data php <?= e(dirname(__DIR__)) ?>/cli/oa_sync.php</pre>
+      <pre class="bg-gray-800 text-gray-100 rounded p-2 text-xs overflow-x-auto select-all">*/30 * * * * www-data php <?= e(dirname(__DIR__)) ?>/cli/oa_sync.php; php <?= e(dirname(__DIR__)) ?>/cli/rms_sync.php</pre>
       <p class="text-xs text-gray-500 mt-1">ซิงค์ทั้งหมดใหม่ด้วยมือ: <code>sudo -u www-data php <?= e(dirname(__DIR__)) ?>/cli/oa_sync.php --full</code></p>
       <?php
       card_close();
@@ -622,8 +645,39 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
         card_close();
       }
 
+      $rms = new RmsSync();
+      $rmsRuns = $rms->runs(10);
+      $rmsSince = $rms->lastSince();
+      card_open("fa-database", "ข้อมูลบุคลากรจาก RMS (ผ่าน RVC-ONE)");
+      echo '<p class="text-xs text-gray-500 mb-2">ดึงบุคลากร ตำแหน่ง/สังกัด ตารางอ้างอิง และประวัติการลา/มาสาย จาก RMS ผ่าน RVC-ONE ลงฐานข้อมูลของระบบนี้ — ผู้ดูแล RVC-ONE ต้องเปิดสิทธิ์ «ข้อมูลจาก RMS» ให้แอปนี้ก่อน (resource ที่ยังไม่ได้รับสิทธิ์จะถูกข้าม)</p>';
+      echo '<table class="w-full text-xs text-slate-600 mb-3"><tbody>';
+      $last = $rmsRuns[0] ?? null;
+      $lastRes = $last ? (json_decode((string)$last["summary"], true) ?: []) : [];
+      foreach (RmsSync::RESOURCES as $res) {
+        $r = $lastRes[$res] ?? null;
+        $icon = !$r ? '<span class="text-gray-400">ยังไม่เคยดึง</span>' : ($r["status"] === "ok" ? $ok . e(rms_sync_line($res, $r, false)) : ($r["status"] === "skipped" ? '<span class="text-gray-500"><i class="fa-solid fa-lock mr-1"></i>' . e(rms_sync_line($res, $r, false)) . '</span>' : $no . '<span class="text-red-700">' . e(rms_sync_line($res, $r, false)) . '</span>'));
+        $since = $rmsSince[$res] ?? null;
+        echo '<tr class="border-b border-gray-100"><td class="py-2 w-56 text-gray-500">' . e(RmsSync::LABELS[$res]) . '</td><td>' . $icon . ($since ? ' <span class="text-gray-400">· ล่าสุดถึง ' . e($since) . '</span>' : '') . '</td></tr>';
+      }
+      echo '</tbody></table>';
+      echo '<div class="flex flex-wrap gap-2">';
+      echo '<form method="post" action="?p=rvcone_rms_sync" data-busy-overlay="กำลังดึงข้อมูลจาก RMS">' . Security::csrfField() . '<button class="' . BTN_PRIMARY . '"' . (RvcOne::configured() ? "" : " disabled") . '><i class="fa-solid fa-rotate"></i> ดึงเฉพาะที่เปลี่ยน</button></form>';
+      echo '<form method="post" action="?p=rvcone_rms_sync" data-busy-overlay="กำลังดึงข้อมูลทั้งหมดจาก RMS">' . Security::csrfField() . '<input type="hidden" name="full" value="1"><button class="' . BTN_GRAY . '"' . (RvcOne::configured() ? "" : " disabled") . ' data-confirm-click="ดึงข้อมูลทั้งหมดจาก RMS ใหม่?\nบุคลากรที่ไม่อยู่ในรายชื่อของ RMS แล้วจะถูกตั้งเป็นพ้นสภาพ"><i class="fa-solid fa-arrows-rotate"></i> ดึงทั้งหมดใหม่</button></form>';
+      echo '</div>';
+      if ($rmsRuns) {
+        echo '<details class="mt-3 text-xs"><summary class="cursor-pointer text-gray-500">ประวัติการดึง ' . count($rmsRuns) . ' รอบล่าสุด</summary><table class="w-full text-slate-600 mt-1"><tbody>';
+        foreach ($rmsRuns as $r) {
+          $sum = json_decode((string)$r["summary"], true) ?: [];
+          $txt = implode(" | ", array_map(fn($k) => rms_sync_line($k, $sum[$k]), array_keys($sum)));
+          $stt = $r["status"] === "ok" ? '<span class="text-emerald-700">สำเร็จ</span>' : ($r["status"] === "running" ? '<span class="text-amber-700">กำลังทำ</span>' : '<span class="text-red-700">ไม่สำเร็จ</span>');
+          echo '<tr class="border-b border-gray-100 align-top"><td class="py-1 whitespace-nowrap pr-2">' . e($r["started_at"]) . '</td><td class="pr-2">' . ($r["mode"] === "full" ? "ทั้งหมด" : "ที่เปลี่ยน") . '</td><td class="pr-2">' . $stt . '</td><td>' . e($txt) . ($r["error"] ? '<br><span class="text-red-700">' . e($r["error"]) . '</span>' : '') . '</td><td class="pl-2">' . e($r["actor"]) . '</td></tr>';
+        }
+        echo '</tbody></table></details>';
+      }
+      card_close();
+
       $runs = $sync->runs(15);
-      card_open("fa-clock-rotate-left", "ประวัติการซิงค์");
+      card_open("fa-clock-rotate-left", "ประวัติการซิงค์รายชื่อ RVC-ONE");
       if (!$runs) echo '<p class="text-xs text-gray-400">ยังไม่เคยซิงค์</p>';
       else {
         echo '<table class="w-full text-xs text-slate-600"><thead><tr class="text-left border-b"><th class="py-1">เริ่ม</th><th>แบบ</th><th>ผล</th><th>หน้า</th><th>รับ</th><th>เพิ่ม</th><th>อัปเดต</th><th>ระงับ</th><th>เชื่อม</th><th>โดย</th></tr></thead><tbody>';

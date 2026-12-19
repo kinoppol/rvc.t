@@ -137,4 +137,20 @@ class RvcOne
     }
     return $last;
   }
+
+  /** อ่านข้อมูล RMS ที่ RVC-ONE ส่งต่อให้ (/api/rms.php) — ลองซ้ำเมื่อเครือข่ายขัดข้อง/5xx (ยกเว้น 502 rms_unavailable, 503 not_migrated) */
+  static function fetchRms(array $params): array
+  {
+    $last = null;
+    for ($i = 0; $i < 3; $i++) {
+      if ($i > 0) sleep(2 ** $i);
+      $r = self::request("GET", "/api/rms.php", $params, 90);
+      $last = $r;
+      $code = is_array($r["json"]) ? (string)($r["json"]["error"] ?? "") : "";
+      if (in_array($code, ["rms_unavailable", "not_migrated"], true)) return $r;
+      if ($r["status"] === 0 || $r["status"] === 429 || $r["status"] >= 500) continue;
+      return $r;
+    }
+    return $last;
+  }
 }

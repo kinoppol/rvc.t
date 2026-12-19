@@ -48,6 +48,12 @@ switch ($flag) {
     break;
 
   case "importPeople":
+    // ดึงจาก RMS ผ่าน RVC-ONE (ไม่ต่อฐานข้อมูล RMS ตรงแล้ว) — upsert ไม่ล้างตาราง
+    if (RvcOne::configured()):
+      $st = (new RmsSync())->run(true, "people:" . ($_SESSION["sess_id"] ?? ""), ["lookups", "people"]);
+      echo json_encode(["success" => $st["ok"], "message" => $st["ok"] ? "" : trim(($st["error"] ?? "") . " " . implode(" ", array_column($st["resources"], "error")))], JSON_UNESCAPED_UNICODE);
+      break;
+    endif;
     $personnel = new People();
     if ($personnel->truncate()):
       $rms = new Rms();
@@ -67,6 +73,11 @@ switch ($flag) {
     break;
 
   case "importPeoplePro":
+    if (RvcOne::configured()):
+      $st = (new RmsSync())->run(true, "people:" . ($_SESSION["sess_id"] ?? ""), ["people_pro"]);
+      echo json_encode(["success" => $st["ok"], "message" => $st["ok"] ? "" : trim(($st["error"] ?? "") . " " . implode(" ", array_column($st["resources"], "error")))], JSON_UNESCAPED_UNICODE);
+      break;
+    endif;
     $people_pro = new People_pro();
     if ($people_pro->truncate()):
       $rms = new Rms();
