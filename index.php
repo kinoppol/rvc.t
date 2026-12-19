@@ -32,7 +32,7 @@ endif;
 <body class="bg-gray">
 
   <main class="text-sm">
-    <header class="w-full">
+    <header class="w-full sticky top-0 z-30 shadow">
       <nav class="flex text-white bg-gradient-to-r from-gray-700 to-cyan-700">
         <div class="flex items-center p-3">
           <button id="btnHamburger" class="inline-block rounded bg-primary text-sm text-white h-8 w-8">
@@ -74,7 +74,7 @@ endif;
     <!-- <div class="flex h-[calc(100vh-58px)]"> -->
     <div class="flex top-64">
       <aside id="sidebar"
-        class="min-h-full w-72 bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs">
+        class="min-h-full w-72 shrink-0 h-[calc(100vh-58px)] overflow-y-auto sticky top-[58px] bg-gray-200 px-1 py-3 border-r border-gray-300 text-xs">
         <div class="mb-2 text-center text-gray-800 border-gray-900">
           <p><i class="fa-solid fa-calendar-days mr-2 text-red-900"></i>ภาคเรียน <?php echo $_SESSION['sess_edu'] ?></p>
           <p><i class="fa-solid fa-coins mr-2 text-red-900"></i>งปม. <?php echo $_SESSION['sess_budget'] ?></p>
