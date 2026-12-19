@@ -10,6 +10,14 @@ const BASE = "../";
 $p = (string)($_GET["p"] ?? "home");
 $isPost = $_SERVER["REQUEST_METHOD"] === "POST";
 
+
+/** URL ฐานของแอปบนเครื่องนี้ (เช่น https://t.rvc.ac.th/web/) */
+function rvcone_app_base(): string
+{
+  $scheme = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") || (($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "") === "https") ? "https" : "http";
+  return $scheme . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . rtrim(str_replace("\\", "/", dirname(dirname($_SERVER["SCRIPT_NAME"]))), "/") . "/";
+}
+
 function go(string $p, array $q = []): void
 {
   header("Location: ?" . http_build_query(["p" => $p] + $q));
@@ -174,6 +182,19 @@ if ($isPost) {
       elseif ($mig && !$mig["ok"]) flash("warn", "อัปเดตโค้ดเป็น {$r["after"]} แล้ว แต่ migration {$mig["failed"]} ไม่สำเร็จ", $mig["error"]);
       else flash("ok", "อัปเดตจาก {$r["before"]} เป็น {$r["after"]} สำเร็จ" . ($mig["ran"] ? " และรัน migration " . count($mig["ran"]) . " รายการ" : ""), $r["output"]);
       go("update");
+
+    case "rvcone_fix_redirect":
+      $cfg = Database::config() ?? [];
+      $cb = rvcone_app_base() . "auth/callback.php";
+      $cfg["oa"] = ($cfg["oa"] ?? []) + ["base" => RvcOne::DEFAULT_BASE, "client_id" => RvcOne::DEFAULT_CLIENT_ID, "client_secret" => "", "sso_enabled" => true, "sync_types" => "all"];
+      $cfg["oa"]["redirect_uri"] = $cb;  // client_secret จาก env ไม่ถูกเขียนลงไฟล์
+      if (!Database::writeConfig($cfg)) {
+        flash("error", "บันทึกไม่สำเร็จ", "เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนไฟล์ (เช่น sudo chown www-data config.php)");
+        go("rvcone");
+      }
+      AppAdmin::audit("rvcone_save", "ok", ["redirect_uri" => $cb]);
+      flash("ok", "บันทึก redirect_uri แล้ว", $cb . " — ต้องตรงกับที่ลงทะเบียนไว้ใน RVC-ONE ทุกตัวอักษร");
+      go("rvcone");
 
     case "rvcone_save":
       $cfg = Database::config() ?? [];
@@ -485,8 +506,7 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       $sync = new OaSync();
       $sum = $sync->summary();
       $since = $sync->getSetting(OaSync::sinceKey($s["sync_types"]));
-      $scheme = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") || (($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "") === "https") ? "https" : "http";
-      $appBase = $scheme . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . rtrim(str_replace("\\", "/", dirname(dirname($_SERVER["SCRIPT_NAME"]))), "/") . "/";
+      $appBase = rvcone_app_base();
       $startUrl = $appBase . "auth/login.php";
       $cbUrl = $appBase . "auth/callback.php";
 
@@ -498,7 +518,7 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       $rowf("client_secret", $s["client_secret"] !== "" ? $ok . "ตั้งค่าแล้ว (" . ($s["secret_source"] === "env" ? "จาก env OA_CLIENT_SECRET" : "ใน config.php") . ")" : $no . "ยังไม่ได้ตั้งค่า");
       $rowf("เข้าสู่ระบบผ่าน RVC-ONE", RvcOne::ssoAvailable() ? $ok . "เปิดใช้" : $no . "ปิดอยู่");
       $rowf("URL เริ่ม SSO ของแอป", '<code class="select-all">' . e($startUrl) . '</code> <span class="text-gray-400">— กรอกที่หน้าแก้ไขแอปใน RVC-ONE</span>');
-      $rowf("redirect_uri ที่ตั้งไว้", '<code>' . e($s["redirect_uri"]) . '</code>' . ($s["redirect_uri"] !== $cbUrl ? ' <span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไม่ตรงกับ URL ของเครื่องนี้ (' . e($cbUrl) . ')</span> <button type="button" class="ml-1 text-cyan-700 hover:underline" data-fill-redirect="' . e($cbUrl) . '">ใช้ URL นี้</button>' : ""));
+      $rowf("redirect_uri ที่ตั้งไว้", '<code>' . e($s["redirect_uri"]) . '</code>' . ($s["redirect_uri"] !== $cbUrl ? ' <span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไม่ตรงกับ URL ของเครื่องนี้ (' . e($cbUrl) . ')</span> <form method="post" action="?p=rvcone_fix_redirect" class="inline">' . Security::csrfField() . '<button class="ml-1 px-2 py-0.5 rounded bg-cyan-700 text-white hover:bg-cyan-800" data-confirm-click="บันทึก redirect_uri เป็น ' . e($cbUrl) . ' ?\nต้องตรงกับที่ลงทะเบียนไว้ใน RVC-ONE ทุกตัวอักษร"><i class="fa-solid fa-floppy-disk mr-1"></i>ใช้ URL นี้และบันทึก</button></form>' : ""));
       $rowf("ซิงค์ล่าสุดถึง (since)", $since ? e($since) : '<span class="text-gray-400">ยังไม่เคยซิงค์ — รอบแรกจะดึงทั้งหมด</span>');
       $rowf("รายชื่อจาก RVC-ONE", "ครูและบุคลากร " . number_format($sum["staff"] ?? 0) . " · นักเรียนนักศึกษา " . number_format($sum["student"] ?? 0)
         . " · ระงับ " . number_format($sum["suspended"] ?? 0));
@@ -511,18 +531,6 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
       echo '</div>';
       card_close();
 
-      ?>
-      <script>
-        document.addEventListener('click', function (e) {
-          const b = e.target.closest('[data-fill-redirect]');
-          if (!b) return;
-          const i = document.querySelector('[name=redirect_uri]');
-          i.value = b.dataset.fillRedirect;
-          i.scrollIntoView({ block: 'center' });
-          i.focus();
-        });
-      </script>
-      <?php
       card_open("fa-gear", "ตั้งค่าการเชื่อมต่อ");
       ?>
       <form method="post" action="?p=rvcone_save" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
