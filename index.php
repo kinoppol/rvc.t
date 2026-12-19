@@ -243,8 +243,13 @@ endif;
   $().ready(function() {
     <?php if (isset($_SESSION["logged_in"]) && !empty($_SESSION["sess_assessor_type"])): ?>
       getPage("pages/assessor/home.php")
-    <?php else: ?>
-      getPage("pages/home.php")
+    <?php else:
+      // เปิดหน้าที่ส่งมาจากเมนูของหน้าผู้ดูแลระบบ (เฉพาะไฟล์ใน pages/)
+      $startPage = (string)($_GET["page"] ?? "");
+      if (!preg_match('~^pages/[A-Za-z0-9_/\-]+\.php(\?[A-Za-z0-9_=&%.\-]*)?$~', $startPage) || str_contains($startPage, "..")) $startPage = "pages/home.php";
+    ?>
+      getPage(<?php echo json_encode($startPage) ?>)
+      <?php if ($startPage !== "pages/home.php"): ?>history.replaceState(null, "", location.pathname)<?php endif ?>
     <?php endif; ?>
 
     $(".link").click(function(e) {

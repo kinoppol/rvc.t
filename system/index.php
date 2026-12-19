@@ -58,27 +58,37 @@ function take_flash(): ?array
   return $f;
 }
 
+/**
+ * เมนูด้านข้างชุดเดียวกับหน้าหลัก (เมนูของผู้ใช้ งานที่รับผิดชอบ และผู้ดูแลระบบ) เพื่อไม่ให้เมนูเปลี่ยนไปมา
+ * ลิงก์หน้าของระบบหลักเปิดผ่าน ../?page=… ส่วนลิงก์ system/?p=… เป็นหน้าในโฟลเดอร์นี้
+ */
 function sidebar(string $active): string
 {
-  $items = [
-    ["home", "fa-gauge", "ภาพรวม"],
-    ["migrations", "fa-database", "Migrations ฐานข้อมูล"],
-    ["update", "fa-cloud-arrow-down", "อัปเดตระบบ"],
-    ["backup", "fa-box-archive", "สำรอง / ย้ายข้อมูล"],
-    ["rvcone", "fa-id-badge", "RVC-ONE (SSO / ซิงค์รายชื่อ)"],
-    ["admins", "fa-user-shield", "บัญชีผู้ดูแลระบบ"],
-    ["impersonate", "fa-user-secret", "สวมสิทธิ์ผู้ใช้"],
-    ["log", "fa-clock-rotate-left", "ประวัติการดำเนินการ"],
-  ];
-  $h = '<h4 class="mt-2 ml-2 mb-2 text-red-900">ผู้ดูแลระบบ</h4><div class="border border-transparent bg-gray-100 rounded-md text-xs">';
-  foreach ($items as [$key, $icon, $label]) {
-    $cls = $key === $active ? "text-red-900 font-bold" : "hover:text-red-900";
-    $h .= '<p class="my-2"><a class="ml-4 ' . $cls . '" href="?p=' . $key . '"><i class="fa-solid ' . $icon . ' mr-1 text-slate-400 w-4"></i> ' . e($label) . '</a></p>';
+  $cwd = getcwd();
+  chdir(__DIR__ . "/.."); // ไฟล์เมนูใช้ path จากโฟลเดอร์หลัก
+  ob_start();
+  if (!empty($_SESSION["logged_in"])) {
+    if (isset($_SESSION["sess_boss"])) include "pages/menu_boss.php";
+    if (isset($_SESSION["sess_teacher"])) include "pages/menu_teacher.php";
+    if (isset($_SESSION["sess_employee"])) include "pages/menu_employee.php";
+    if (isset($_SESSION["sess_admin"])) include "pages/menu_admin.php";
   }
-  $h .= '</div><h4 class="mt-5 ml-2 mb-2 text-red-900">ระบบหลัก</h4><div class="border border-transparent bg-gray-100 rounded-md text-xs">'
-    . '<p class="my-2"><a class="ml-4 hover:text-red-900" href="../"><i class="fa-solid fa-angle-right mr-1 text-slate-400"></i> กลับหน้าหลัก Teacher@RVC</a></p>'
-    . '<p class="my-2"><a class="ml-4 hover:text-red-900" href="../install.php"><i class="fa-solid fa-angle-right mr-1 text-slate-400"></i> ตัวติดตั้ง (install.php)</a></p></div>';
-  return $h;
+  if (Security::isAppAdmin()) include "pages/menu_system.php";
+  $h = (string)ob_get_clean();
+  chdir($cwd);
+  return preg_replace_callback('/<a class="([^"]*)" href="([^"]*)"/', function ($m) use ($active) {
+    [$cls, $href] = [html_entity_decode($m[1]), html_entity_decode($m[2])];
+    if (str_starts_with($href, "system/")) {
+      $href = substr($href, 7);
+      if ($href === "?p=" . $active) $cls = str_replace("hover:text-red-900", "text-red-900 font-bold", $cls);
+    } elseif (str_starts_with($href, "pages/")) {
+      $href = "../?page=" . rawurlencode($href);
+    } elseif (!preg_match('~^([a-z]+:|/|#|\.\./)~i', $href)) {
+      $href = "../" . $href; // ไฟล์อื่นในโฟลเดอร์หลัก เช่น install.php
+    }
+    $cls = trim(str_replace("link ", "", $cls . " "));
+    return '<a class="' . e($cls) . '" href="' . e($href) . '"';
+  }, $h);
 }
 
 function page(string $title, string $active, callable $body): void
