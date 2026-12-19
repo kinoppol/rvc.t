@@ -15,15 +15,10 @@
     break;
 
     // สำหรับอ่านการดูแลระบบ login สำหรับดูแลระบบ
+    // เดิมใช้สลับบทบาทครู/ผู้ช่วยงาน — ตอนนี้รวมสิทธิ์ทั้งหมดไว้ตั้งแต่เข้าสู่ระบบแล้ว
     case "get_people_system_admin":
-      // เข้าสู่บทบาทผู้ช่วยงานของผู้ใช้ที่เข้าสู่ระบบอยู่ (ไม่รับรหัสผู้ใช้จากฟอร์ม)
-      if (!isset($_SESSION["role_main"])) Role::init();
-      echo Util::executeToJSON(Role::switchTo(Role::HELPER));
-    break;
-
     case "switch_role":
-      $role = (string)($_POST["role"] ?? "");
-      echo Util::executeToJSON(Role::switchTo($role === "helper" ? Role::HELPER : Role::MAIN));
+      echo Util::executeToJSON(true);
     break;
 
     case "save":

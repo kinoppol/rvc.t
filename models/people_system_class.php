@@ -21,7 +21,7 @@ class People_system {
 
   // สำหรับอ่านการดูแลระบบ login สำหรับดูแลระบบ
   function get_people_system_admin($people_id) {
-    [$sql, $params] = ["select p.people_id, p.people_name, p.people_surname, ps.people_dep_id, s.has_item, s.people_dep_name, pd.people_depgroup_id from people_system ps left join systems s on ps.people_dep_id = s.people_dep_id left join people_dep pd on ps.people_dep_id = pd.people_dep_id left join people p on ps.people_id = p.people_id where ps.people_id = ? order by s.people_dep_id asc", ["$people_id"]];
+    [$sql, $params] = ["select p.people_id, p.people_name, p.people_surname, ps.people_dep_id, coalesce(s.has_item, 0) has_item, coalesce(nullif(s.people_dep_name, ''), pd.people_dep_name) people_dep_name, pd.people_depgroup_id from people_system ps left join systems s on ps.people_dep_id = s.people_dep_id left join people_dep pd on ps.people_dep_id = pd.people_dep_id left join people p on ps.people_id = p.people_id where ps.people_id = ? order by s.people_dep_id asc", ["$people_id"]];
     // echo $sql;
     return Database::run($this->link, $sql, $params ?? []);
   }

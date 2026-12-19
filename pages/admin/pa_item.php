@@ -1,15 +1,9 @@
 <?php require_once('../../auto_load.php'); ?>
 <?php require_once("./auth.php") ?>
 <?php 
-  // echo $_SESSION["sess_system"][0]["system_depgroup_id"];
-  $is_dept = 1;
-  if (isset($_SESSION["sess_system"])):
-    if ($_SESSION["sess_system"][0]["system_depgroup_id"] == "4"):
-      $is_dept = 0;
-    endif;
-  else:
-    print_r($_SESSION["sess_system"][0]["system_depgroup_id"]);
-  endif;
+  // แผนกวิชา (depgroup 3) หรืองาน (depgroup 4) ตามระบบที่เปิดอยู่ (ผู้ใช้อาจดูแลหลายระบบ)
+  $pa_system = Role::system($_GET["people_dept_id"] ?? "") ?? ($_SESSION["sess_system"][0] ?? null);
+  $is_dept = ($pa_system && $pa_system["system_depgroup_id"] == "4") ? 0 : 1;
 ?>
 
 

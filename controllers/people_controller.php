@@ -44,7 +44,7 @@ switch ($flag) {
 
     $people_id = $_POST["user"];
     $password = $_POST["pass"];
-    $isAdmin = $_POST["isAdmin"];
+    $isAdmin = $_POST["isAdmin"] ?? "";
 
     $result = $people->login($people_id, $password);
     if ($result->num_rows > 0) :

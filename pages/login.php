@@ -38,11 +38,6 @@ $rmsOnlineText = $rmsOnline ? "[ <span class='text-green-500'>RMS Online</span> 
     <div class="flex flex-col items-center mx-auto">
       <div id="message" class="text-red-900 text-center my-3 invisible"></div>
       <button type="submit" class="bg-blue-400 hover:bg-blue-500 text-white hover:text-yellow-400 py-2 px-4 rounded">เข้าใช้งานระบบ</button>
-
-      <div class="text-xs my-3 gap-3">
-        <span class="my-2 align-middle"><input id="isAdmin" type="checkbox" class="w-4 h-4"></span>
-        <span class="align-middle ml-2">ผู้ช่วยงาน</span>
-      </div>
     </div>
   </form>
   <?php if (RvcOne::ssoAvailable()): ?>
@@ -70,7 +65,6 @@ $rmsOnlineText = $rmsOnline ? "[ <span class='text-green-500'>RMS Online</span> 
     $("#fLogin").on("submit", async function(e) {
       e.preventDefault()
       let url = ''
-      let isAdmin = $("#isAdmin").is(":checked")
       let username = $("#username").val()
       let password = $("#password").val()
       if (!username || !password) {
@@ -79,8 +73,7 @@ $rmsOnlineText = $rmsOnline ? "[ <span class='text-green-500'>RMS Online</span> 
       } else {
         let formData = {
           user: username,
-          pass: password,
-          isAdmin: isAdmin
+          pass: password
         }
         if (rmsOnline) {
           url = "controllers/rms_controller.php?flag=login"
@@ -89,18 +82,8 @@ $rmsOnlineText = $rmsOnline ? "[ <span class='text-green-500'>RMS Online</span> 
         }
         await $.post(url, formData, async function(res) {
           if (res.success) {
-            if (isAdmin) {
-              await $.post("./controllers/people_system_controller.php?flag=get_people_system_admin", formData, function(res2) {
-                if (res2.success) {
-                  window.location = "."
-                } else {
-                  $("#message").removeClass("invisible")
-                  $("#message").text("โปรดตรวจสอบการเข้าใช้งาน !!!").fadeIn(4000).fadeOut(2000)
-                }
-              }, "json")
-            } else {
-              window.location = "."
-            }
+            // สิทธิ์ครูและผู้ช่วยงานรวมอยู่ในการเข้าสู่ระบบครั้งเดียว
+            window.location = "."
           } else {
             $("#message").removeClass("invisible")
             $("#message").text("โปรดตรวจสอบการเข้าใช้งาน !!!").fadeIn(4000).fadeOut(2000)

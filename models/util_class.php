@@ -42,11 +42,12 @@ class Util {
   // Example
   // $b = array(array("Mac", "NT"), array("Irix", "Linux"));
   // echo in_array_r("Irix", $b) ? 'found' : 'not found';
+  /** ผู้ใช้ดูแลระบบ (แผนก/งาน) รหัสนี้หรือไม่ — เทียบเฉพาะ system_id (ห้ามเทียบทุกค่าในรายการ เพราะ has_item/level = 0/1 จะตรงกับรหัสระบบโดยบังเอิญ) */
   static function sessAdmin($job_id, $arr_job, $strict = false) {
-    foreach ($arr_job as $item) {
-      if (($strict ? $item === $job_id : $item == $job_id) || (is_array($item) && in_array($job_id, $item, $strict))) {
-        return true;
-      }
+    foreach ((array)$arr_job as $item) {
+      $id = is_array($item) ? ($item["system_id"] ?? null) : $item;
+      if ($id === null) continue;
+      if ($strict ? $id === $job_id : (string)$id === (string)$job_id) return true;
     }
     return false;
   }

@@ -54,16 +54,6 @@ endif;
         </div>
         <div class="flex flex-1 items-center justify-end px-4">
           <?php if (isset($_SESSION["logged_in"])): ?>
-            <?php if (Role::canSwitch()): $role = Role::current(); ?>
-              <div class="flex items-center h-full ml-2 text-xs" title="สลับบทบาท">
-                <div class="inline-flex rounded-full bg-white/20 p-0.5">
-                  <button type="button" data-role="main" class="btnRole rounded-full px-3 py-1 <?php echo $role === Role::MAIN ? 'bg-white text-cyan-800 font-bold' : 'text-white hover:text-yellow-200' ?>">
-                    <i class="fa-solid fa-chalkboard-user mr-1"></i><?php echo htmlspecialchars(Role::label(Role::MAIN)) ?></button>
-                  <button type="button" data-role="helper" class="btnRole rounded-full px-3 py-1 <?php echo $role === Role::HELPER ? 'bg-white text-cyan-800 font-bold' : 'text-white hover:text-yellow-200' ?>">
-                    <i class="fa-solid fa-user-gear mr-1"></i><?php echo htmlspecialchars(Role::label(Role::HELPER)) ?></button>
-                </div>
-              </div>
-            <?php endif ?>
             <div class="flex items-center h-full ml-4 text-xs">
               <i class="fas fa-user mr-2"></i>
               <?php echo htmlspecialchars($_SESSION["sess_name"] ?? ""); ?>
@@ -112,10 +102,6 @@ endif;
           <?php require_once("pages/menu_boss.php") ?>
         <?php endif ?>
 
-        <?php if (isset($_SESSION["logged_in"]) && isset($_SESSION["sess_admin"])): ?>
-          <?php require_once("pages/menu_admin.php") ?>
-        <?php endif ?>
-
         <?php if (isset($_SESSION["logged_in"]) && isset($_SESSION["sess_teacher"])): ?>
           <?php require_once("pages/menu_teacher.php") ?>
         <?php endif ?>
@@ -126,6 +112,11 @@ endif;
 
         <?php if (isset($_SESSION["logged_in"]) && isset($_SESSION["sess_assessor_type"])): ?>
           <?php require_once("pages/menu_assessor.php") ?>
+        <?php endif ?>
+
+        <!-- งานที่รับผิดชอบ (หัวหน้า/ผู้ช่วยงาน) และ Administrator -->
+        <?php if (isset($_SESSION["logged_in"]) && isset($_SESSION["sess_admin"])): ?>
+          <?php require_once("pages/menu_admin.php") ?>
         <?php endif ?>
 
         <?php if (Security::isAppAdmin()): ?>
@@ -267,14 +258,6 @@ endif;
 
     let title = "Teacher@RVC"
     $("#title").text(title)
-
-    $('.btnRole').on('click', function() {
-      let role = $(this).data('role')
-      if ($(this).hasClass('bg-white')) return
-      $.post('controllers/people_system_controller.php?flag=switch_role', { role: role }, function(res) {
-        if (res.success) window.location.reload()
-      }, 'json')
-    })
 
     $('#btnHamburger').on('click', function() { setSidebar(!sidebarShown()) })
     $('#sidebarBackdrop').on('click', function() { setSidebar(false) })

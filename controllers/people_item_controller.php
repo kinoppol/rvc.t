@@ -163,7 +163,7 @@ switch ($flag) {
   // pages/admin/personnel_item_summary.php
   // อ่านค่าตามรหัสแผนกวิชา
   case "get_personnel_item_per_dept_admin":
-    $owner = $_SESSION["sess_system"][0]["system_id"];
+    $owner = Role::system($_GET["people_dep_id"] ?? "") ? $_GET["people_dep_id"] : ($_SESSION["sess_system"][0]["system_id"] ?? 0);
     $edu_id = $_SESSION["sess_edu_id"];
 
     $item = new Item();

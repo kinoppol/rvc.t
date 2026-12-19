@@ -10,7 +10,13 @@ while ($data = $res->fetch_object()) {
 ?>
 <hr class="my-3 h-px border-t-0 bg-transparent bg-gradient-to-r from-transparent via-neutral-500 to-transparent opacity-25 dark:opacity-100" />
 
-<?php foreach ($_SESSION["sess_system"] as $systems): ?>
+<?php
+// งานที่รับผิดชอบก่อน (หัวหน้า แล้วผู้ช่วยงาน) เมนู Administrator ไว้ท้ายสุด
+$menu_systems = $_SESSION["sess_system"] ?? [];
+usort($menu_systems, fn($a, $b) => [(int)($a["system_id"] == 0), (int)$a["level"]] <=> [(int)($b["system_id"] == 0), (int)$b["level"]]);
+$helper_badge = '<span class="ml-1 rounded bg-cyan-100 text-cyan-800 px-1.5 py-0.5 text-[10px] font-normal align-middle">ผู้ช่วยงาน</span>';
+?>
+<?php foreach ($menu_systems as $systems): ?>
 
   <!-- admin -->
   <?php if ($systems["system_id"] == 0): ?>
@@ -53,13 +59,13 @@ while ($data = $res->fetch_object()) {
   <!-- แผนกวิชา/งาน -->
   <?php if ($systems["system_depgroup_id"] == 3): ?>
     <?php if ($systems["system"] != ""): ?>
-      <h4 class="mt-5 ml-2 mb-2 text-red-900"><i class="fa-solid fa-briefcase fa-fw mr-1"></i><?php echo $systems["system"] ?></h4>
+      <h4 class="mt-5 ml-2 mb-2 text-red-900"><i class="fa-solid fa-briefcase fa-fw mr-1"></i><?php echo $systems["system"] ?><?php if ($systems["level"] == 2) echo $helper_badge ?></h4>
     <?php else: ?>
       <h4 class="mt-5 ml-2 mb-2 text-red-900"><i class="fa-solid fa-user-gear fa-fw mr-1"></i>ผู้ช่วยปฏิบัติงาน</h4>
     <?php endif; ?>
     <div class="border border-transparent bg-gray-100 rounded-md text-xs">
       <div class="mt-1 text-gray-600">
-        <?php if ($_SESSION["sess_system"][0]["level"] != 2): ?>
+        <?php if ($systems["level"] != 2): ?>
           <p class="my-2">
             <a class="link ml-4 hover:text-red-900" href="pages/admin/pa_item.php?people_dept_id=<?php echo $systems["system_id"] ?>">
               <i class="fa-solid fa-file-signature fa-fw mr-1 text-slate-500"></i> รายงานการปฏิบัติงาน
@@ -105,10 +111,10 @@ while ($data = $res->fetch_object()) {
   <?php endif ?>
 
   <?php if ($systems["system_depgroup_id"] == 4): ?>
-    <h4 class="mt-5 ml-2 mb-2 text-red-900"><i class="fa-solid fa-briefcase fa-fw mr-1"></i><?php echo $systems["system"] ?></h4>
+    <h4 class="mt-5 ml-2 mb-2 text-red-900"><i class="fa-solid fa-briefcase fa-fw mr-1"></i><?php echo $systems["system"] ?><?php if ($systems["level"] == 2) echo $helper_badge ?></h4>
     <div class="border border-transparent bg-gray-100 rounded-md text-xs pl-2">
       <?php if (isset($systems["level"])): ?>
-        <?php if ($_SESSION["sess_system"][0]["level"] != 2): ?>
+        <?php if ($systems["level"] != 2): ?>
           <p class="my-2">
             <a class="link hover:text-red-900" href="pages/admin/pa_item.php?people_dept_id=<?php echo $systems["system_id"] ?>">
               <i class="fa-solid fa-file-signature fa-fw mr-1 text-slate-500"></i> รายงานการปฏิบัติงาน
