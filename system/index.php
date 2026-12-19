@@ -34,6 +34,7 @@ function sidebar(string $active): string
     ["home", "fa-gauge", "ภาพรวม"],
     ["migrations", "fa-database", "Migrations ฐานข้อมูล"],
     ["update", "fa-cloud-arrow-down", "อัปเดตระบบ"],
+    ["backup", "fa-box-archive", "สำรอง / ย้ายข้อมูล"],
     ["admins", "fa-user-shield", "บัญชีผู้ดูแลระบบ"],
     ["log", "fa-clock-rotate-left", "ประวัติการดำเนินการ"],
   ];
@@ -172,6 +173,84 @@ if ($isPost) {
       elseif ($mig && !$mig["ok"]) flash("warn", "อัปเดตโค้ดเป็น {$r["after"]} แล้ว แต่ migration {$mig["failed"]} ไม่สำเร็จ", $mig["error"]);
       else flash("ok", "อัปเดตจาก {$r["before"]} เป็น {$r["after"]} สำเร็จ" . ($mig["ran"] ? " และรัน migration " . count($mig["ran"]) . " รายการ" : ""), $r["output"]);
       go("update");
+
+    case "backup_export":
+      @set_time_limit(0);
+      try {
+        [$path, $fname, $manifest] = (new Backup())->export(!empty($_POST["with_files"]), !empty($_POST["with_admins"]));
+        Backup::prune(10);
+        AppAdmin::audit("backup_export", "ok", ["file" => $fname, "tables" => count($manifest["tables"]), "files" => $manifest["files"]]);
+      } catch (Throwable $e) {
+        AppAdmin::audit("backup_export", "fail", $e->getMessage());
+        flash("error", "ส่งออกไม่สำเร็จ", $e->getMessage());
+        go("backup");
+      }
+      while (ob_get_level() > 0) ob_end_clean();
+      header("Content-Type: application/octet-stream");
+      header("Content-Disposition: attachment; filename=\"" . $fname . "\"");
+      header("Content-Length: " . filesize($path));
+      header("Cache-Control: no-store");
+      readfile($path);
+      exit;
+
+    case "backup_import":
+      @set_time_limit(0);
+      $cfg = Database::config() ?? [];
+      $dbName = (string)($cfg["db"]["name"] ?? "");
+      if (trim((string)($_POST["confirm_name"] ?? "")) !== $dbName) {
+        flash("error", "พิมพ์ชื่อฐานข้อมูลเพื่อยืนยันไม่ถูกต้อง");
+        go("backup");
+      }
+      $prepared = null;
+      try {
+        $server = (string)($_POST["server_file"] ?? "");
+        if ($server !== "") {
+          $list = Backup::serverFiles();
+          if (!isset($list[$server])) throw new RuntimeException("ไม่พบไฟล์ที่เลือกบนเซิร์ฟเวอร์");
+          $src = $list[$server];
+          $orig = $server;
+        } else {
+          $up = $_FILES["backup_file"] ?? null;
+          if (!$up || ($up["error"] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($up["tmp_name"])) {
+            $err = $up["error"] ?? UPLOAD_ERR_NO_FILE;
+            throw new RuntimeException($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE
+              ? "ไฟล์ใหญ่เกินที่เซิร์ฟเวอร์รับได้ (" . Backup::humanSize(Backup::maxUpload()) . ") ให้วางไฟล์ไว้ที่ logs/import/ แล้วเลือกจากรายการแทน"
+              : "กรุณาเลือกไฟล์สำรอง");
+          }
+          $src = $up["tmp_name"];
+          $orig = (string)$up["name"];
+        }
+        session_write_close();
+        $bk = new Backup();
+        // สำรองข้อมูลปัจจุบันไว้ก่อนทุกครั้ง
+        [$safety] = $bk->export(true, true);
+        $prepared = Backup::prepare($src, $orig);
+        $r = $bk->import($prepared);
+        $mig = (new Migrator())->migrate($actor);
+        session_start();
+        AppAdmin::audit("backup_import", $mig["ok"] ? "ok" : "fail", ["file" => $orig, "result" => $r, "safety_backup" => basename($safety), "migrate" => $mig]);
+        $msg = "นำเข้าสำเร็จ " . count($r["tables"]) . " ตาราง, ไฟล์แนบ " . $r["files"] . " ไฟล์";
+        if ($mig["ran"]) $msg .= " และรัน migration " . count($mig["ran"]) . " รายการ";
+        if ($mig["ok"]) flash("ok", $msg, "สำรองข้อมูลเดิมไว้ที่ logs/backups/" . basename($safety) . "\n" . implode(", ", $r["tables"]));
+        else flash("warn", $msg . " แต่ migration {$mig["failed"]} ไม่สำเร็จ", $mig["error"]);
+      } catch (Throwable $e) {
+        if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+        AppAdmin::audit("backup_import", "fail", $e->getMessage());
+        flash("error", "นำเข้าไม่สำเร็จ", $e->getMessage());
+      } finally {
+        if ($prepared) Backup::cleanup($prepared);
+      }
+      go("backup");
+
+    case "backup_delete":
+      $f = Security::safeFileName((string)($_POST["file"] ?? ""));
+      $path = Backup::workDir() . "/" . $f;
+      if ($f !== "" && str_starts_with($f, "teacher-") && is_file($path)) {
+        unlink($path);
+        AppAdmin::audit("backup_delete", "ok", $f);
+        flash("ok", "ลบไฟล์ $f แล้ว");
+      }
+      go("backup");
 
     case "admin_save":
       $username = trim((string)($_POST["username"] ?? ""));
@@ -325,6 +404,91 @@ sudo -u www-data git -C <?= e($u->root()) ?> reset --hard origin/main</pre>
           . '<span class="' . ($h["result"] === "ok" ? "text-emerald-700" : "text-red-700") . '">' . ($h["result"] === "ok" ? "สำเร็จ" : "ไม่สำเร็จ") . '</span> · '
           . e($h["created_at"]) . ' · ' . e($h["actor"]) . (isset($upd["before"]) ? ' · <span class="font-mono">' . e($upd["before"]) . ' → ' . e($upd["after"]) . '</span>' : '')
           . '</summary><pre class="out mt-2 bg-gray-50 p-2 rounded">' . e(trim(($upd["output"] ?? "") . "\n" . ($upd["hint"] ?? ""))) . '</pre></details>';
+      }
+      card_close();
+    });
+    break;
+
+  case "backup_download":
+    $f = Security::safeFileName((string)($_GET["f"] ?? ""));
+    $path = Backup::workDir() . "/" . $f;
+    if ($f === "" || !str_starts_with($f, "teacher-") || !is_file($path)) go("backup");
+    AppAdmin::audit("backup_download", "ok", $f);
+    while (ob_get_level() > 0) ob_end_clean();
+    header("Content-Type: application/octet-stream");
+    header("Content-Disposition: attachment; filename=\"" . $f . "\"");
+    header("Content-Length: " . filesize($path));
+    readfile($path);
+    exit;
+
+  case "backup":
+    $bk = new Backup();
+    $tables = $bk->tables();
+    $files = $bk->uploadedFiles();
+    $local = glob(Backup::workDir() . "/teacher-*") ?: [];
+    usort($local, fn($a, $b) => filemtime($b) <=> filemtime($a));
+    $serverFiles = Backup::serverFiles();
+    page("สำรอง / ย้ายข้อมูล", "backup", function () use ($tables, $files, $local, $serverFiles) {
+      $cfg = Database::config() ?? [];
+      $dbName = $cfg["db"]["name"] ?? "";
+      $rows = array_sum(array_map(fn($t) => (int)$t["r"], $tables));
+      $size = array_sum(array_map(fn($t) => (int)$t["s"], $tables));
+      card_open("fa-file-export", "ส่งออกข้อมูล (สำหรับย้ายไปเซิร์ฟเวอร์ใหม่)");
+      ?>
+      <p class="text-xs text-gray-600 mb-3">ฐานข้อมูล <b><?= e($dbName) ?></b> มี <?= count($tables) ?> ตาราง ประมาณ <?= number_format($rows) ?> แถว
+        (<?= e(Backup::humanSize($size)) ?>) และไฟล์แนบ <?= count($files) ?> ไฟล์ — ได้ไฟล์ <?= class_exists("ZipArchive") ? ".zip" : ".sql.gz" ?>
+        ที่นำไปใช้กับ install.php บนเซิร์ฟเวอร์ใหม่ หรือเมนูนำเข้าด้านล่างได้</p>
+      <form method="post" action="?p=backup_export" class="flex flex-wrap items-center gap-4 text-xs">
+        <?= Security::csrfField() ?>
+        <label class="flex items-center gap-2"><input type="checkbox" name="with_files" value="1" checked> รวมไฟล์แนบ (public/files)</label>
+        <label class="flex items-center gap-2"><input type="checkbox" name="with_admins" value="1" checked> รวมบัญชีผู้ดูแลระบบ</label>
+        <button class="<?= BTN_PRIMARY ?>" id="btnExport"><i class="fa-solid fa-download"></i> ส่งออกและดาวน์โหลด</button>
+      </form>
+      <p class="text-xs text-amber-700 mt-3"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ไฟล์สำรองมีข้อมูลส่วนบุคคลของบุคลากร เก็บในที่ปลอดภัยและลบเมื่อย้ายเสร็จ</p>
+      <script>
+        document.getElementById('btnExport').closest('form').addEventListener('submit', function () {
+          const b = document.getElementById('btnExport');
+          setTimeout(function () { b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังสร้างไฟล์…'; }, 0);
+          setTimeout(function () { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-download"></i> ส่งออกและดาวน์โหลด'; }, 8000);
+        });
+      </script>
+      <?php
+      card_close();
+
+      card_open("fa-file-import", "นำเข้าข้อมูล");
+      ?>
+      <p class="text-xs text-gray-600 mb-3">รับไฟล์ .zip ที่ส่งออกจากหน้านี้ หรือ .sql / .sql.gz ที่ส่งออกจาก Adminer / phpMyAdmin
+        — ตารางที่อยู่ในไฟล์จะถูก<b class="text-red-700">แทนที่ทั้งหมด</b> ระบบจะสำรองข้อมูลปัจจุบันไว้ให้อัตโนมัติก่อนนำเข้า แล้วรัน migration ที่ค้างต่อ</p>
+      <form method="post" action="?p=backup_import" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"
+            data-busy-overlay="กำลังนำเข้าข้อมูล" data-busy-steps="สำรองข้อมูลปัจจุบัน|อ่านไฟล์สำรอง|สร้างตารางและนำเข้าข้อมูล|คัดลอกไฟล์แนบ|รัน migration">
+        <?= Security::csrfField() ?>
+        <label>ไฟล์สำรอง (ไม่เกิน <?= e(Backup::humanSize(Backup::maxUpload())) ?>)
+          <input type="file" name="backup_file" accept=".zip,.sql,.gz" class="<?= INPUT ?> mt-1 bg-white"></label>
+        <label>หรือเลือกไฟล์ที่วางไว้ใน <code>logs/import/</code> บนเซิร์ฟเวอร์
+          <select name="server_file" class="<?= INPUT ?> mt-1 bg-white">
+            <option value="">— ใช้ไฟล์ที่อัปโหลด —</option>
+            <?php foreach ($serverFiles as $n => $pth): ?><option value="<?= e($n) ?>"><?= e($n) ?> (<?= e(Backup::humanSize(filesize($pth))) ?>)</option><?php endforeach ?>
+          </select></label>
+        <label class="md:col-span-2">พิมพ์ชื่อฐานข้อมูล <b><?= e($dbName) ?></b> เพื่อยืนยัน
+          <input name="confirm_name" class="<?= INPUT ?> mt-1 max-w-xs" autocomplete="off" required></label>
+        <div class="md:col-span-2"><button class="<?= BTN_RED ?>" data-confirm-click="ข้อมูลในตารางที่อยู่ในไฟล์จะถูกแทนที่ทั้งหมด ยืนยันนำเข้า?">
+          <i class="fa-solid fa-upload"></i> นำเข้าข้อมูล</button></div>
+      </form>
+      <?php
+      card_close();
+
+      card_open("fa-box-archive", "ไฟล์สำรองบนเซิร์ฟเวอร์ (logs/backups — เก็บ 10 ไฟล์ล่าสุด)");
+      if (!$local) echo '<p class="text-xs text-gray-400">ยังไม่มีไฟล์สำรอง</p>';
+      else {
+        echo '<table class="w-full text-xs text-slate-600"><tbody>';
+        foreach ($local as $f) {
+          $b = basename($f);
+          echo '<tr class="border-b border-gray-100"><td class="py-2 font-mono">' . e($b) . '</td><td>' . e(Backup::humanSize(filesize($f))) . '</td><td>' . e(date("Y-m-d H:i:s", filemtime($f))) . '</td>'
+            . '<td class="text-right whitespace-nowrap"><a class="text-cyan-700 hover:underline mr-3" href="?p=backup_download&f=' . urlencode($b) . '">ดาวน์โหลด</a>'
+            . '<form method="post" action="?p=backup_delete" class="inline">' . Security::csrfField() . '<input type="hidden" name="file" value="' . e($b) . '">'
+            . '<button class="text-red-700 hover:underline" data-confirm-click="ลบไฟล์ ' . e($b) . '?">ลบ</button></form></td></tr>';
+        }
+        echo '</tbody></table>';
       }
       card_close();
     });

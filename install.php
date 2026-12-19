@@ -136,6 +136,8 @@ if ($isPost && $step === "database") {
   ];
   if ($rms["pwd"] === "" && isset($old["rms"]["pwd"]) && ($old["rms"]["host"] ?? "") === $rms["host"]) $rms["pwd"] = $old["rms"]["pwd"];
   $mode = (string)($_POST["mode"] ?? "");
+  $source = ($_POST["source"] ?? "new") === "import" ? "import" : "new";
+  $S["source"] = $source;
   $S["form"] = array_merge($c, ["pwd" => ""], ["rms" => array_merge($rms, ["pwd" => ""])]);
 
   if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $c["name"])) {
@@ -149,7 +151,51 @@ if ($isPost && $step === "database") {
       $link->select_db($c["name"]);
       $tables = table_count($link, $c["name"]);
 
-      if ($tables > 0 && $mode === "") {
+      if ($source === "import") {
+        if ($tables > 0 && trim((string)($_POST["confirm_name"] ?? "")) !== $c["name"]) {
+          $S["need_mode"] = ["tables" => $tables, "name" => $c["name"], "import" => true];
+          throw new RuntimeException("ฐานข้อมูล {$c["name"]} มีข้อมูลอยู่แล้ว $tables ตาราง ตารางที่อยู่ในไฟล์สำรองจะถูกแทนที่ — พิมพ์ชื่อฐานข้อมูลเพื่อยืนยัน แล้วเลือกไฟล์อีกครั้ง");
+        }
+        $server = (string)($_POST["server_file"] ?? "");
+        if ($server !== "") {
+          $list = Backup::serverFiles();
+          if (!isset($list[$server])) throw new RuntimeException("ไม่พบไฟล์ที่เลือกใน logs/import/");
+          [$src, $orig] = [$list[$server], $server];
+        } else {
+          $up = $_FILES["backup_file"] ?? null;
+          if (!$up || ($up["error"] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($up["tmp_name"])) {
+            $err = $up["error"] ?? UPLOAD_ERR_NO_FILE;
+            throw new RuntimeException(in_array($err, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+              ? "ไฟล์ใหญ่เกินที่เซิร์ฟเวอร์รับได้ (" . Backup::humanSize(Backup::maxUpload()) . ") ให้วางไฟล์ไว้ที่ logs/import/ แล้วเลือกจากรายการ"
+              : "กรุณาเลือกไฟล์สำรองที่จะนำเข้า");
+          }
+          [$src, $orig] = [$up["tmp_name"], (string)$up["name"]];
+        }
+        $prepared = Backup::prepare($src, $orig);
+        try {
+          $imp = (new Backup($link))->import($prepared);
+        } finally {
+          Backup::cleanup($prepared);
+        }
+        $r = (new Migrator($link))->migrate("installer");
+        if (!$r["ok"]) throw new RuntimeException("นำเข้าข้อมูลแล้ว แต่รัน migration {$r["failed"]} ไม่สำเร็จ: {$r["error"]}");
+        $cfg = [
+          "db" => $c,
+          "rms" => $rms["host"] !== "" ? $rms : null,
+          "app" => [
+            "self_update" => !empty($_POST["self_update"]),
+            "installed_at" => $old["app"]["installed_at"] ?? date("Y-m-d H:i:s"),
+            "updated_at" => date("Y-m-d H:i:s"),
+          ],
+        ];
+        if (!write_config($cfg)) throw new RuntimeException("เขียนไฟล์ config.php ไม่ได้ ตรวจสิทธิ์การเขียนโฟลเดอร์ระบบ");
+        $S["db_done"] = true;
+        $S["db_summary"] = ["mode" => "import", "migrations" => $r["ran"], "server" => $verText,
+          "import" => ["file" => $orig, "tables" => count($imp["tables"]), "files" => $imp["files"]]];
+        unset($S["need_mode"]);
+        header("Location: install.php?step=admin");
+        exit;
+      } elseif ($tables > 0 && $mode === "") {
         $S["need_mode"] = ["tables" => $tables, "name" => $c["name"]];
         $error = null;
       } else {
@@ -254,7 +300,7 @@ if ($step === "database") {
   $need = $S["need_mode"] ?? null;
   card_open("fa-database", "ตั้งค่าฐานข้อมูล");
   ?>
-  <form method="post" action="install.php?step=database" class="grid grid-cols-1 md:grid-cols-2 gap-3"
+  <form method="post" action="install.php?step=database" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 gap-3"
         data-busy-overlay="กำลังติดตั้งฐานข้อมูล" data-busy-steps="เชื่อมต่อฐานข้อมูล|สร้างตาราง|นำเข้าข้อมูลอ้างอิง|รัน migration|บันทึก config.php">
     <?= Security::csrfField() ?>
     <label class="text-xs">โฮสต์<input name="host" class="<?= INPUT ?> mt-1" value="<?= e($f["host"] ?? "localhost") ?>" required></label>
@@ -282,7 +328,29 @@ if ($step === "database") {
       เปิดใช้ปุ่ม “อัปเดตระบบ” จาก git ในหน้าผู้ดูแล
     </label>
 
-    <?php if ($need): ?>
+    <?php $src = $S["source"] ?? "new"; $serverFiles = Backup::serverFiles(); ?>
+    <div class="md:col-span-2 border rounded p-3 text-xs">
+      <p class="text-gray-600 mb-2">ข้อมูลเริ่มต้น</p>
+      <label class="flex items-start gap-2 mb-2"><input type="radio" name="source" value="new" <?= $src === "new" ? "checked" : "" ?> onclick="document.getElementById('importBox').hidden=true">
+        <span><b>ติดตั้งโครงสร้างใหม่</b> — ฐานข้อมูลว่างจะได้ตารางและข้อมูลอ้างอิงเริ่มต้น (ถ้ามีข้อมูลอยู่แล้วจะถามต่อ)</span></label>
+      <label class="flex items-start gap-2"><input type="radio" name="source" value="import" <?= $src === "import" ? "checked" : "" ?> onclick="document.getElementById('importBox').hidden=false">
+        <span><b>นำเข้าจากไฟล์สำรอง</b> — ย้ายข้อมูลจากเซิร์ฟเวอร์เดิม (.zip ที่ส่งออกจากเมนู “สำรอง / ย้ายข้อมูล” หรือ .sql / .sql.gz จาก Adminer)</span></label>
+      <div id="importBox" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3" <?= $src === "import" ? "" : "hidden" ?>>
+        <label>ไฟล์สำรอง (ไม่เกิน <?= e(Backup::humanSize(Backup::maxUpload())) ?>)
+          <input type="file" name="backup_file" accept=".zip,.sql,.gz" class="<?= INPUT ?> mt-1 bg-white"></label>
+        <label>หรือไฟล์ที่วางไว้ใน <code>logs/import/</code>
+          <select name="server_file" class="<?= INPUT ?> mt-1 bg-white">
+            <option value="">— ใช้ไฟล์ที่อัปโหลด —</option>
+            <?php foreach ($serverFiles as $n => $pth): ?><option value="<?= e($n) ?>"><?= e($n) ?> (<?= e(Backup::humanSize(filesize($pth))) ?>)</option><?php endforeach ?>
+          </select></label>
+        <?php if (!empty($need["import"])): ?>
+          <label class="md:col-span-2 text-red-700">พิมพ์ชื่อฐานข้อมูล <b><?= e($need["name"]) ?></b> เพื่อยืนยันการแทนที่ข้อมูล
+            <input name="confirm_name" class="<?= INPUT ?> mt-1 max-w-xs" autocomplete="off"></label>
+        <?php endif ?>
+      </div>
+    </div>
+
+    <?php if ($need && empty($need["import"])): ?>
       <div class="md:col-span-2 border border-amber-300 bg-amber-50 rounded p-3 text-xs">
         <p class="text-amber-800 mb-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ฐานข้อมูล <b><?= e($need["name"]) ?></b> มีอยู่แล้ว <?= (int)$need["tables"] ?> ตาราง เลือกวิธีติดตั้ง:</p>
         <label class="flex items-start gap-2 mb-2"><input type="radio" name="mode" value="keep" checked>
@@ -308,7 +376,8 @@ if ($step === "admin") {
   } else {
     $sum = $S["db_summary"] ?? null;
     if ($sum) {
-      alert_box(["type" => "ok", "message" => ($sum["mode"] === "fresh" ? "สร้างฐานข้อมูลใหม่" : "ใช้ฐานข้อมูลเดิม") . " บน " . $sum["server"]
+      alert_box(["type" => "ok", "message" => ($sum["mode"] === "import" ? "นำเข้าจากไฟล์ " . $sum["import"]["file"] . " (" . $sum["import"]["tables"] . " ตาราง, ไฟล์แนบ " . $sum["import"]["files"] . " ไฟล์)"
+        : ($sum["mode"] === "fresh" ? "สร้างฐานข้อมูลใหม่" : "ใช้ฐานข้อมูลเดิม")) . " บน " . $sum["server"]
         . " และรัน migration " . count($sum["migrations"]) . " รายการ", "detail" => implode("\n", $sum["migrations"])]);
     }
     $admins = (new AppAdmin(Database::connect()))->all();

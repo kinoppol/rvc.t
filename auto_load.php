@@ -5,6 +5,7 @@ spl_autoload_register(function ($class) {
   $file = __DIR__ . '/models/' . strtolower($class) . '_class.php';
   if (is_file($file)) require_once $file;
 });
+date_default_timezone_set("Asia/Bangkok");
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 Security::startSession();
