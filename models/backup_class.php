@@ -87,6 +87,7 @@ class Backup
     }
     fwrite($fh, "SET FOREIGN_KEY_CHECKS=1;\n");
     fclose($fh);
+    Database::applyTimeZone($this->link);
     $migrations = [];
     try {
       $r = $this->link->query("SELECT migration FROM app_migrations ORDER BY migration");
@@ -251,6 +252,7 @@ class Backup
         if (@copy($f, $dest . "/" . basename($f))) $copied++;
       }
     }
+    Database::applyTimeZone($this->link);  // ไฟล์สำรองตั้ง time_zone เป็น +00:00
     return ["statements" => $count, "tables" => array_values(array_unique($tables)), "files" => $copied];
   }
 

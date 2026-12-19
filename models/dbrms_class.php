@@ -27,6 +27,7 @@ class Dbrms
 			die(json_encode(["success" => false, "message" => "เชื่อมต่อ RMS ไม่ได้"]));
 		}
 		$link->set_charset("utf8mb4");
+		Database::applyTimeZone($link);
 		self::$link = $link;
 		return $link;
 	}

@@ -19,6 +19,20 @@ class Database
 	}
 
 	/** เขียน config.php แบบ atomic (tmp + rename) แล้วล้างค่าที่จำไว้ */
+	/** เวลาของระบบ: Asia/Bangkok (UTC+7 ไม่มี DST) ใช้ทั้ง PHP และ MariaDB */
+	const TIME_ZONE = "Asia/Bangkok";
+	const DB_TIME_ZONE = "+07:00";
+
+	/** ให้ NOW()/CURRENT_TIMESTAMP ของ MariaDB เป็นเวลาไทย แม้เซิร์ฟเวอร์ฐานข้อมูลตั้งเป็น UTC */
+	static function applyTimeZone(mysqli $link): void
+	{
+		try {
+			$link->query("SET time_zone = '" . self::DB_TIME_ZONE . "'");
+		} catch (Throwable $e) {
+			error_log("DB set time_zone failed: " . $e->getMessage());
+		}
+	}
+
 	static function writeConfig(array $cfg): bool
 	{
 		$file = dirname(__DIR__) . "/config.php";
@@ -51,6 +65,7 @@ class Database
 			die("@@ Connect failure");
 		}
 		$link->set_charset("utf8mb4");
+		self::applyTimeZone($link);
 		self::$link = $link;
 		return $link;
 	}

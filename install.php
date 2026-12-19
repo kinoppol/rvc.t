@@ -89,6 +89,7 @@ function db_connect(array $c, bool $withDb): mysqli
   mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
   $link = new mysqli($c["host"], $c["user"], $c["pwd"], $withDb ? $c["name"] : null, (int)$c["port"]);
   $link->set_charset("utf8mb4");
+  Database::applyTimeZone($link);
   return $link;
 }
 
